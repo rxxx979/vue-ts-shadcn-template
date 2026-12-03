@@ -62,7 +62,6 @@ export default defineConfig({
         advancedChunks: {
           groups: [
             { name: "vendor-vue", test: /node_modules\/(?:vue|@vue|vue-router|pinia|pinia-plugin-persistedstate)\// },
-            { name: "vendor-highlight", test: /node_modules\/(?:shiki|@shikijs)\// },
             { name: "vendor-charts", test: /node_modules\/@unovis\// },
             { name: "vendor-table", test: /node_modules\/@tanstack\// },
             { name: "vendor-reka", test: /node_modules\/reka-ui\// },
