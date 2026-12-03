@@ -134,7 +134,7 @@ watch(
           :data-active="tab.path === route.path"
           :draggable="true"
           :class="[
-            'group text-muted-foreground hover:bg-muted hover:text-foreground relative data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:shadow-sm data-[active=true]:border-primary border-border/70 border flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-md px-2.5 text-xs font-medium transition-colors select-none',
+            'group text-muted-foreground hover:bg-muted hover:text-foreground relative data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:shadow-sm data-[active=true]:border-primary border-border/70 border flex h-8 min-w-16 shrink-0 cursor-pointer items-center gap-1 rounded-md px-4 text-xs font-medium transition-colors select-none',
             dragging === tab.path ? 'scale-95 cursor-grabbing opacity-40' : '',
           ]"
           @click="activate(tab.path)"
