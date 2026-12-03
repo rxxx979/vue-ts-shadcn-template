@@ -5,6 +5,7 @@ import {
   Component as ComponentIcon,
   FolderKanban,
   Home as HomeIcon,
+  Kanban,
   Layers,
   Settings as SettingsIcon,
 } from "@lucide/vue";
@@ -88,6 +89,12 @@ export const routes: readonly RouteItem[] = [
             name: "ProjectDetail",
             component: () => import("@/pages/ProjectDetail.vue"),
             meta: { breadcrumb: "项目详情" },
+          },
+          {
+            path: "kanban",
+            name: "Kanban",
+            component: () => import("@/pages/Kanban.vue"),
+            meta: { title: "看板", breadcrumb: "看板", icon: Kanban },
           },
           {
             path: "settings",
