@@ -58,7 +58,7 @@ const openCommand = (): void => {
       <Aside v-if="layout.side === 'left'" @open-command="openCommand" />
       <SidebarInset :class="['min-h-0 overflow-hidden', insetClass]">
         <Header @open-command="openCommand" />
-        <TabsBar />
+        <TabsBar v-if="app.showTabs" />
         <Main />
         <Footer v-if="app.showFooter" />
       </SidebarInset>

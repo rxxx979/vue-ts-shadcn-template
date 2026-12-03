@@ -92,9 +92,7 @@ const normalize = (value: unknown): Record<string, unknown> => {
   for (const item of items) {
     if (typeof item !== "object" || item === null) continue;
     if (!("path" in item) || typeof item.path !== "string") continue;
-    const path = item.path;
-    const title = "title" in item && typeof item.title === "string" ? item.title : path;
-    restored.push({ path, title, affix: path === HOME_PATH, lastVisited: Date.now() });
+    restored.push({ path: item.path, title: "", affix: item.path === HOME_PATH, lastVisited: Date.now() });
   }
 
   if (!restored.some((tab) => tab.path === HOME_PATH)) restored.unshift(homeTab());
@@ -161,6 +159,26 @@ export const useTabsStore = defineStore(
     };
 
     /**
+     * 启动时按路由重新解析标签标题
+     *
+     * @param resolve - 由路径解析路由信息的函数
+     */
+    const syncTitles = (resolve: (path: string) => { readonly title?: unknown; readonly name?: unknown }): void => {
+      for (const tab of tabs.value) {
+        const info = resolve(tab.path);
+        if (typeof info.title === "string" && info.title !== "") {
+          tab.title = info.title;
+          continue;
+        }
+        if (typeof info.name === "string" && info.name !== "") {
+          tab.title = info.name;
+          continue;
+        }
+        if (tab.title === "") tab.title = "未命名页面";
+      }
+    };
+
+    /**
      * 关闭标签，并给出下一个应激活的路径
      *
      * @param path - 标签路径
@@ -203,21 +221,27 @@ export const useTabsStore = defineStore(
     };
 
     /**
-     * 拖拽调整标签顺序
+     * 拖拽过程中实时调整标签顺序
      *
      * @param fromPath - 被拖动的标签
-     * @param toPath - 目标位置的标签
+     * @param toPath - 悬停的标签
+     * @param position - 插入到目标之前或之后
      */
-    const moveTab = (fromPath: string, toPath: string): void => {
+    const reorderTab = (fromPath: string, toPath: string, position: "before" | "after"): void => {
       if (fromPath === toPath) return;
       const source = tabs.value.find((item) => item.path === fromPath);
-      const target = tabs.value.find((item) => item.path === toPath);
-      if (source === undefined || target === undefined || source.affix || target.affix) return;
-      const from = tabs.value.findIndex((item) => item.path === fromPath);
-      const to = tabs.value.findIndex((item) => item.path === toPath);
-      if (from === -1 || to === -1) return;
-      const [moved] = tabs.value.splice(from, 1);
-      tabs.value.splice(to, 0, moved);
+      if (source === undefined || source.affix) return;
+
+      const list = [...tabs.value];
+      const fromIndex = list.findIndex((item) => item.path === fromPath);
+      if (fromIndex === -1) return;
+      const [moved] = list.splice(fromIndex, 1);
+
+      const targetIndex = list.findIndex((item) => item.path === toPath);
+      if (targetIndex === -1) return;
+      const insertIndex = position === "after" ? targetIndex + 1 : targetIndex;
+      list.splice(Math.max(insertIndex, 1), 0, moved);
+      tabs.value = list;
     };
 
     /**
@@ -255,7 +279,8 @@ export const useTabsStore = defineStore(
       closeTab,
       closeOthers,
       closeAll,
-      moveTab,
+      reorderTab,
+      syncTitles,
       refresh,
       finishRefresh,
       versionOf,

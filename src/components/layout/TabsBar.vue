@@ -11,10 +11,14 @@ const tabsStore = useTabsStore();
 
 const scroller = ref<HTMLElement | null>(null);
 const dragging = ref<string | null>(null);
-const dropTarget = ref<string | null>(null);
 const menu = ref<{ x: number; y: number; path: string } | null>(null);
 
 const tabs = computed(() => tabsStore.tabs);
+
+tabsStore.syncTitles((path) => {
+  const resolved = router.resolve(path);
+  return { title: resolved.meta.title, name: resolved.name };
+});
 
 /**
  * 激活标签
@@ -92,13 +96,18 @@ const openMenu = (event: MouseEvent, path: string): void => {
 };
 
 /**
- * 拖拽放下后调整顺序
+ * 拖动经过标签时实时排挤换位
  *
- * @param targetPath - 目标标签路径
+ * @param event - 拖拽事件
+ * @param targetPath - 悬停的标签路径
  */
-const onDrop = (targetPath: string): void => {
-  if (dragging.value !== null) tabsStore.moveTab(dragging.value, targetPath);
-  dragging.value = null;
+const onDragEnter = (event: DragEvent, targetPath: string): void => {
+  if (dragging.value === null || dragging.value === targetPath) return;
+  const element = event.currentTarget;
+  if (!(element instanceof HTMLElement)) return;
+  const rect = element.getBoundingClientRect();
+  const position = event.clientX > rect.left + rect.width / 2 ? "after" : "before";
+  tabsStore.reorderTab(dragging.value, targetPath, position);
 };
 
 watch(
@@ -126,18 +135,14 @@ watch(
           :class="[
             'group text-muted-foreground hover:bg-muted hover:text-foreground data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:shadow-sm flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-md px-2.5 text-xs font-medium transition-colors select-none',
             dragging === tab.path ? 'cursor-grabbing opacity-40' : '',
-            dropTarget === tab.path && dragging !== null && dragging !== tab.path ? 'ring-primary/60 ring-2' : '',
           ]"
           @click="activate(tab.path)"
           @contextmenu="openMenu($event, tab.path)"
           @dragstart="dragging = tab.path"
-          @dragenter.prevent="dropTarget = tab.path"
+          @dragenter.prevent="onDragEnter($event, tab.path)"
           @dragover.prevent
-          @drop.prevent="onDrop(tab.path)"
-          @dragend="
-            dragging = null;
-            dropTarget = null;
-          "
+          @drop.prevent="dragging = null"
+          @dragend="dragging = null"
         >
           <span class="max-w-44 truncate">{{ tab.title }}</span>
           <button

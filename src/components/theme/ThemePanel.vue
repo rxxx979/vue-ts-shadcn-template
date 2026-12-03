@@ -548,6 +548,14 @@ const pickStyle = (style: ThemeStyleId): void => {
         />
       </div>
       <div class="flex items-center justify-between">
+        <Label for="tabs">页面标签栏</Label>
+        <Switch
+          id="tabs"
+          :model-value="app.showTabs"
+          @update:model-value="(value) => app.setShowTabs(Boolean(value))"
+        />
+      </div>
+      <div class="flex items-center justify-between">
         <Label for="footer">页面页脚</Label>
         <Switch
           id="footer"

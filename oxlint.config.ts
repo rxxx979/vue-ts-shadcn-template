@@ -135,6 +135,7 @@ export default defineConfig({
               "PointerEvent",
               "InputEvent",
               "SubmitEvent",
+              "DragEvent",
             ],
           },
         ],
