@@ -48,7 +48,11 @@ const viewKey = computed<string>(() => `${route.fullPath}#${String(tabs.versionO
 watch(
   () => route.fullPath,
   () => {
-    tabs.addTab({ path: route.path, meta: { title: route.meta.title, tab: route.meta.tab } });
+    tabs.addTab({
+      path: route.path,
+      meta: { title: route.meta.title, tab: route.meta.tab },
+      name: route.name,
+    });
   },
   { immediate: true },
 );

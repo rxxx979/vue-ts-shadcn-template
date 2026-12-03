@@ -11,6 +11,7 @@ const tabsStore = useTabsStore();
 
 const scroller = ref<HTMLElement | null>(null);
 const dragging = ref<string | null>(null);
+const dropTarget = ref<string | null>(null);
 const menu = ref<{ x: number; y: number; path: string } | null>(null);
 
 const tabs = computed(() => tabsStore.tabs);
@@ -115,31 +116,41 @@ watch(
 <template>
   <div class="bg-background/80 flex shrink-0 items-center gap-1 border-b px-2 py-1.5">
     <div ref="scroller" class="no-scrollbar flex flex-1 items-center gap-1 overflow-x-auto">
-      <div
-        v-for="tab in tabs"
-        :key="tab.path"
-        data-tab
-        :data-active="tab.path === route.path"
-        :draggable="true"
-        class="group data-[active=true]:bg-background data-[active=true]:text-foreground data-[active=true]:border-border text-muted-foreground hover:bg-muted/70 flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-md border border-transparent px-2 text-xs transition-colors select-none"
-        @click="activate(tab.path)"
-        @contextmenu="openMenu($event, tab.path)"
-        @dragstart="dragging = tab.path"
-        @dragover.prevent
-        @drop.prevent="onDrop(tab.path)"
-        @dragend="dragging = null"
-      >
-        <span class="max-w-44 truncate">{{ tab.title }}</span>
-        <button
-          v-if="!tab.affix"
-          type="button"
-          class="hover:bg-muted-foreground/20 flex size-4 items-center justify-center rounded-sm opacity-0 transition-opacity group-hover:opacity-100"
-          :aria-label="`关闭 ${tab.title}`"
-          @click.stop="close(tab.path)"
+      <TransitionGroup name="tab-move" tag="div" class="flex flex-1 items-center gap-1">
+        <div
+          v-for="tab in tabs"
+          :key="tab.path"
+          data-tab
+          :data-active="tab.path === route.path"
+          :draggable="true"
+          :class="[
+            'group text-muted-foreground hover:bg-muted hover:text-foreground data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:shadow-sm flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-md px-2.5 text-xs font-medium transition-colors select-none',
+            dragging === tab.path ? 'cursor-grabbing opacity-40' : '',
+            dropTarget === tab.path && dragging !== null && dragging !== tab.path ? 'ring-primary/60 ring-2' : '',
+          ]"
+          @click="activate(tab.path)"
+          @contextmenu="openMenu($event, tab.path)"
+          @dragstart="dragging = tab.path"
+          @dragenter.prevent="dropTarget = tab.path"
+          @dragover.prevent
+          @drop.prevent="onDrop(tab.path)"
+          @dragend="
+            dragging = null;
+            dropTarget = null;
+          "
         >
-          <X class="size-3" />
-        </button>
-      </div>
+          <span class="max-w-44 truncate">{{ tab.title }}</span>
+          <button
+            v-if="!tab.affix"
+            type="button"
+            class="hover:bg-primary-foreground/20 group-data-[active=false]:hover:bg-foreground/10 flex size-4 items-center justify-center rounded-sm opacity-0 transition-opacity group-hover:opacity-100"
+            :aria-label="`关闭 ${tab.title}`"
+            @click.stop="close(tab.path)"
+          >
+            <X class="size-3" />
+          </button>
+        </div>
+      </TransitionGroup>
     </div>
 
     <div v-if="menu !== null" class="fixed inset-0 z-50" @click="menu = null" @contextmenu.prevent="menu = null">

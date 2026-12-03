@@ -34,6 +34,10 @@ interface TabRoute {
      */
     readonly tab?: unknown;
   };
+  /**
+   * 路由名称，作为标题缺省值
+   */
+  readonly name?: unknown;
 }
 
 /**
@@ -128,7 +132,8 @@ export const useTabsStore = defineStore(
     const addTab = (route: TabRoute): void => {
       if (route.meta.tab === false) return;
 
-      const title = typeof route.meta.title === "string" && route.meta.title !== "" ? route.meta.title : route.path;
+      const fallbackTitle = typeof route.name === "string" && route.name !== "" ? route.name : "未命名页面";
+      const title = typeof route.meta.title === "string" && route.meta.title !== "" ? route.meta.title : fallbackTitle;
       const existing = tabs.value.find((item) => item.path === route.path);
 
       if (existing !== undefined) {
@@ -205,6 +210,9 @@ export const useTabsStore = defineStore(
      */
     const moveTab = (fromPath: string, toPath: string): void => {
       if (fromPath === toPath) return;
+      const source = tabs.value.find((item) => item.path === fromPath);
+      const target = tabs.value.find((item) => item.path === toPath);
+      if (source === undefined || target === undefined || source.affix || target.affix) return;
       const from = tabs.value.findIndex((item) => item.path === fromPath);
       const to = tabs.value.findIndex((item) => item.path === toPath);
       if (from === -1 || to === -1) return;

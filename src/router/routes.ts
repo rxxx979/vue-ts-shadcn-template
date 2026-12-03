@@ -60,7 +60,9 @@ export const routes: readonly RouteItem[] = [
         name: "NotFound",
         component: () => import("@/pages/NotFound.vue"),
         meta: {
+          title: "页面不存在",
           breadcrumb: "页面未找到",
+          tab: false,
         },
       },
     ],
