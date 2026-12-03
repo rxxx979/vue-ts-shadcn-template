@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { X } from "@lucide/vue";
+import { RefreshCw, X } from "@lucide/vue";
 import { computed, nextTick, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
+import { Button } from "@/components/ui/button";
 import { useTabsStore } from "@/stores/tabs";
 
 const route = useRoute();
@@ -134,7 +135,7 @@ watch(
           :draggable="true"
           :class="[
             'group text-muted-foreground hover:bg-muted hover:text-foreground data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:shadow-sm flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-md px-2.5 text-xs font-medium transition-colors select-none',
-            dragging === tab.path ? 'cursor-grabbing opacity-40' : '',
+            dragging === tab.path ? 'scale-95 cursor-grabbing opacity-40' : '',
           ]"
           @click="activate(tab.path)"
           @contextmenu="openMenu($event, tab.path)"
@@ -156,6 +157,23 @@ watch(
           </button>
         </div>
       </TransitionGroup>
+    </div>
+
+    <div class="flex shrink-0 items-center gap-0.5">
+      <span class="text-muted-foreground mr-1 hidden font-mono text-[10px] sm:inline">{{ tabs.length }} 个标签</span>
+      <Button variant="ghost" size="icon-sm" aria-label="刷新当前标签" title="刷新当前" @click="refresh(route.path)">
+        <RefreshCw />
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label="关闭其他标签"
+        title="关闭其他"
+        :disabled="tabs.length <= 1"
+        @click="closeOthers(route.path)"
+      >
+        <X class="size-3.5" />
+      </Button>
     </div>
 
     <div v-if="menu !== null" class="fixed inset-0 z-50" @click="menu = null" @contextmenu.prevent="menu = null">
