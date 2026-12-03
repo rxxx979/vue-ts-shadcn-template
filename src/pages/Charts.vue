@@ -260,21 +260,96 @@ const firstOf = <T>(data: unknown, guard: (value: unknown) => value is T): T | n
  *
  * @returns HTML 片段
  */
-const tooltipRow = (label: string, value: number): string =>
-  `<div style="display:flex;justify-content:space-between;gap:18px"><span style="opacity:.65">${label}</span><b>${value.toLocaleString()}</b></div>`;
+const tooltipRow = (label: string, value: number | string): string =>
+  `<div style="display:flex;justify-content:space-between;gap:18px"><span style="opacity:.65">${label}</span><b>${typeof value === "number" ? value.toLocaleString() : value}</b></div>`;
 
 /**
- * 月度数据 tooltip
+ * 可展示的数值字段
+ */
+type MonthField = "revenue" | "cost" | "users";
+
+/**
+ * 字段定义
+ */
+interface MonthFieldSpec {
+  /**
+   * 字段名
+   */
+  readonly key: MonthField;
+  /**
+   * 展示标签
+   */
+  readonly label: string;
+}
+
+/**
+ * 生成月度数据 tooltip（只展示指定字段）
+ *
+ * @param data - Unovis 传入的数据
+ * @param fields - 需要展示的字段
+ *
+ * @returns HTML 字符串
+ */
+const monthTooltip = (data: unknown, fields: readonly MonthFieldSpec[]): string => {
+  const point = firstOf(unwrapDatum(data), isMonthPoint);
+  if (point === null) return "";
+  const rows = fields.map((field) => tooltipRow(field.label, point[field.key])).join("");
+  return `<strong>${point.month} 月</strong>${rows}`;
+};
+
+/**
+ * 折线图 tooltip：只展示两条序列
  *
  * @param data - Unovis 传入的数据
  *
  * @returns HTML 字符串
  */
-const monthTooltip = (data: unknown): string => {
-  const point = firstOf(unwrapDatum(data), isMonthPoint);
-  if (point === null) return "";
-  return `<strong>${point.month} 月</strong>${tooltipRow("收入", point.revenue)}${tooltipRow("成本", point.cost)}${tooltipRow("新增用户", point.users)}`;
-};
+const lineTooltip = (data: unknown): string =>
+  monthTooltip(data, [
+    { key: "revenue", label: "收入" },
+    { key: "cost", label: "成本" },
+  ]);
+
+/**
+ * 面积图 tooltip：单序列
+ *
+ * @param data - Unovis 传入的数据
+ *
+ * @returns HTML 字符串
+ */
+const areaTooltip = (data: unknown): string => monthTooltip(data, [{ key: "revenue", label: "收入" }]);
+
+/**
+ * 分组柱状图 tooltip
+ *
+ * @param data - Unovis 传入的数据
+ *
+ * @returns HTML 字符串
+ */
+const groupedTooltip = (data: unknown): string => lineTooltip(data);
+
+/**
+ * 堆叠柱状图 tooltip：三段累加
+ *
+ * @param data - Unovis 传入的数据
+ *
+ * @returns HTML 字符串
+ */
+const stackedTooltip = (data: unknown): string =>
+  monthTooltip(data, [
+    { key: "revenue", label: "收入" },
+    { key: "cost", label: "成本" },
+    { key: "users", label: "新增用户" },
+  ]);
+
+/**
+ * 组合图 tooltip：柱是收入、线是成本
+ *
+ * @param data - Unovis 传入的数据
+ *
+ * @returns HTML 字符串
+ */
+const comboTooltip = (data: unknown): string => lineTooltip(data);
 
 /**
  * 渠道数据 tooltip
@@ -286,7 +361,9 @@ const monthTooltip = (data: unknown): string => {
 const channelTooltip = (data: unknown): string => {
   const slice = firstOf(unwrapSlice(data), isChannelSlice);
   if (slice === null) return "";
-  return `<strong>${slice.name}</strong>${tooltipRow("数值", slice.value)}`;
+  const total = channels.value.reduce((sum, item) => sum + item.value, 0);
+  const share = total === 0 ? 0 : Math.round((slice.value / total) * 100);
+  return `<strong>${slice.name}</strong>${tooltipRow("数值", slice.value)}${tooltipRow("占比", `${String(share)}%`)}`;
 };
 
 /**
@@ -303,13 +380,31 @@ const scatterTooltip = (data: unknown): string => {
 };
 
 /**
- * 折线/面积图的 crosshair tooltip
+ * 折线图 crosshair
  *
  * @param point - 最近的数据点
  *
  * @returns HTML 字符串
  */
-const monthCrosshair = (point: MonthPoint): string => monthTooltip(point);
+const lineCrosshair = (point: MonthPoint): string => lineTooltip(point);
+
+/**
+ * 面积图 crosshair
+ *
+ * @param point - 最近的数据点
+ *
+ * @returns HTML 字符串
+ */
+const areaCrosshair = (point: MonthPoint): string => areaTooltip(point);
+
+/**
+ * 组合图 crosshair
+ *
+ * @param point - 最近的数据点
+ *
+ * @returns HTML 字符串
+ */
+const comboCrosshair = (point: MonthPoint): string => comboTooltip(point);
 
 /**
  * 月份刻度格式化
@@ -359,7 +454,7 @@ const palette = computed<string[]>(() => {
         <p class="text-muted-foreground mb-3 text-xs">多序列趋势，坐标轴自动刻度</p>
         <VisXYContainer :data="months" :height="240">
           <VisLine :x="xMonth" :y="[yRevenue, yCost]" :color="palette.slice(0, 2)" :duration="700" />
-          <VisCrosshair :x="xMonth" :template="monthCrosshair" />
+          <VisCrosshair :x="xMonth" :template="lineCrosshair" />
           <VisAxis type="x" :x="xMonth" :tick-format="formatMonth" :grid="false" />
           <VisAxis type="y" />
         </VisXYContainer>
@@ -370,7 +465,7 @@ const palette = computed<string[]>(() => {
         <p class="text-muted-foreground mb-3 text-xs">单序列填充面积</p>
         <VisXYContainer :data="months" :height="240">
           <VisArea :x="xMonth" :y="yRevenue" :color="palette[0]" :opacity="0.2" :duration="700" />
-          <VisCrosshair :x="xMonth" :template="monthCrosshair" />
+          <VisCrosshair :x="xMonth" :template="areaCrosshair" />
           <VisLine :x="xMonth" :y="yRevenue" :color="palette[0]" :line-width="2" />
           <VisAxis type="x" :x="xMonth" :tick-format="formatMonth" :grid="false" />
           <VisAxis type="y" />
@@ -382,7 +477,7 @@ const palette = computed<string[]>(() => {
         <p class="text-muted-foreground mb-3 text-xs">收入与成本按月份并列</p>
         <VisXYContainer :data="months" :height="240">
           <VisGroupedBar :x="xMonth" :y="[yRevenue, yCost]" :color="palette.slice(0, 2)" :duration="700" />
-          <ChartTooltip :triggers="{ [VisGroupedBarSelectors.bar]: monthTooltip }" />
+          <ChartTooltip :triggers="{ [VisGroupedBarSelectors.bar]: groupedTooltip }" />
           <VisAxis type="x" :x="xMonth" :tick-format="formatMonth" :grid="false" />
           <VisAxis type="y" />
         </VisXYContainer>
@@ -393,7 +488,7 @@ const palette = computed<string[]>(() => {
         <p class="text-muted-foreground mb-3 text-xs">三段数据累加展示</p>
         <VisXYContainer :data="months" :height="240">
           <VisStackedBar :x="xMonth" :y="[yRevenue, yCost, yUsers]" :color="palette.slice(0, 3)" :duration="700" />
-          <ChartTooltip :triggers="{ [VisStackedBarSelectors.bar]: monthTooltip }" />
+          <ChartTooltip :triggers="{ [VisStackedBarSelectors.bar]: stackedTooltip }" />
           <VisAxis type="x" :x="xMonth" :tick-format="formatMonth" :grid="false" />
           <VisAxis type="y" />
         </VisXYContainer>
@@ -441,7 +536,7 @@ const palette = computed<string[]>(() => {
         <VisXYContainer :data="months" :height="240">
           <VisGroupedBar :x="xMonth" :y="[yRevenue]" :color="palette[1]" :rounded="true" :duration="700" />
           <VisLine :x="xMonth" :y="yCost" :color="palette[0]" :line-width="2" :duration="700" />
-          <VisCrosshair :x="xMonth" :template="monthCrosshair" />
+          <VisCrosshair :x="xMonth" :template="comboCrosshair" />
           <VisAxis type="x" :x="xMonth" :tick-format="formatMonth" :grid="false" />
           <VisAxis type="y" />
         </VisXYContainer>

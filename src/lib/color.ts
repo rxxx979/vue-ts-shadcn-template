@@ -1,5 +1,9 @@
 /**
  * SRGB 分量转 16 进制
+ *
+ * @param value - 0–1 的分量
+ *
+ * @returns 两位十六进制字符串
  */
 const toHexPart = (value: number): string => {
   const clamped = Math.min(1, Math.max(0, value));
