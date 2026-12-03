@@ -294,7 +294,7 @@ const startDemo = (): void => {
       return;
     }
     stage.value += 1;
-  }, 650);
+  }, 800);
 };
 
 /**
@@ -507,32 +507,7 @@ onBeforeUnmount(() => {
                       <Badge v-if="message.streaming" variant="secondary" class="ml-2 text-[10px]">生成中</Badge>
                     </MessageHeader>
 
-                    <Trace
-                      v-if="message.steps.length > 0 && (message.role === 'user' || message.id !== 'm-2' || show(4))"
-                      class="mb-2"
-                    >
-                      <TraceCollapsible :default-open="message.streaming" :unmount-on-hide="false">
-                        <TraceCollapsibleTrigger>
-                          <TraceLine :status="message.streaming ? 'running' : undefined">
-                            <TraceTitle>
-                              {{ message.streaming ? "正在处理任务" : `完成了 ${message.steps.length} 个步骤` }}
-                            </TraceTitle>
-                          </TraceLine>
-                        </TraceCollapsibleTrigger>
-                        <TraceCollapsibleContent>
-                          <Trace>
-                            <TraceLine v-for="step in message.steps" :key="step.id" :status="traceStatus(step)">
-                              <TraceIcon>
-                                <component :is="stepIcon(step.kind)" />
-                              </TraceIcon>
-                              <TraceTitle>{{ step.label }}</TraceTitle>
-                            </TraceLine>
-                          </Trace>
-                        </TraceCollapsibleContent>
-                      </TraceCollapsible>
-                    </Trace>
-
-                    <Trace v-if="message.id === 'm-2' && show(1)" class="mb-2">
+                    <Trace v-if="message.id === 'm-2' && show(1)" class="agent-step mb-2">
                       <TraceCollapsible :unmount-on-hide="false">
                         <TraceCollapsibleTrigger>
                           <TraceLine>
@@ -551,7 +526,7 @@ onBeforeUnmount(() => {
                       </TraceCollapsible>
                     </Trace>
 
-                    <Trace v-if="message.id === 'm-2' && show(2)" class="mb-2">
+                    <Trace v-if="message.id === 'm-2' && show(2)" class="agent-step mb-2">
                       <TraceCollapsible :unmount-on-hide="false">
                         <TraceCollapsibleTrigger>
                           <TraceLine>
@@ -581,7 +556,7 @@ onBeforeUnmount(() => {
                       </TraceCollapsible>
                     </Trace>
 
-                    <Trace v-if="message.id === 'm-2' && show(3)" class="mb-2">
+                    <Trace v-if="message.id === 'm-2' && show(3)" class="agent-step mb-2">
                       <TraceCollapsible default-open :unmount-on-hide="false">
                         <TraceCollapsibleTrigger>
                           <TraceLine :status="planDone >= PLAN_STEPS.length ? undefined : 'running'">
@@ -594,7 +569,13 @@ onBeforeUnmount(() => {
                         </TraceCollapsibleTrigger>
                         <TraceCollapsibleContent>
                           <Trace>
-                            <TraceLine v-for="(step, index) in PLAN_STEPS" :key="step" :status="planStatus(index)">
+                            <TraceLine
+                              v-for="(step, index) in PLAN_STEPS"
+                              :key="step"
+                              class="agent-step"
+                              :style="{ animationDelay: `${String(index * 80)}ms` }"
+                              :status="planStatus(index)"
+                            >
                               <TraceIcon>
                                 <CircleCheck v-if="planStatus(index) === undefined" />
                                 <CircleDot v-else-if="planStatus(index) === 'running'" />
@@ -607,8 +588,34 @@ onBeforeUnmount(() => {
                       </TraceCollapsible>
                     </Trace>
 
+                    <Trace
+                      v-if="message.steps.length > 0 && (message.role === 'user' || message.id !== 'm-2' || show(4))"
+                      class="mb-2"
+                    >
+                      <TraceCollapsible :default-open="message.streaming" :unmount-on-hide="false">
+                        <TraceCollapsibleTrigger>
+                          <TraceLine :status="message.streaming ? 'running' : undefined">
+                            <TraceTitle>
+                              {{ message.streaming ? "正在处理任务" : `完成了 ${message.steps.length} 个步骤` }}
+                            </TraceTitle>
+                          </TraceLine>
+                        </TraceCollapsibleTrigger>
+                        <TraceCollapsibleContent>
+                          <Trace>
+                            <TraceLine v-for="step in message.steps" :key="step.id" :status="traceStatus(step)">
+                              <TraceIcon>
+                                <component :is="stepIcon(step.kind)" />
+                              </TraceIcon>
+                              <TraceTitle>{{ step.label }}</TraceTitle>
+                            </TraceLine>
+                          </Trace>
+                        </TraceCollapsibleContent>
+                      </TraceCollapsible>
+                    </Trace>
+
                     <Bubble
                       v-if="message.role === 'user' || show(5)"
+                      :class="message.id === 'm-2' ? 'agent-step' : ''"
                       :align="message.role === 'user' ? 'end' : 'start'"
                       :variant="message.role === 'user' ? 'muted' : 'ghost'"
                     >
@@ -631,7 +638,7 @@ onBeforeUnmount(() => {
                     </Bubble>
 
                     <template v-if="message.role === 'assistant' && message.id === 'm-2'">
-                      <Trace v-if="show(6)" class="mb-2">
+                      <Trace v-if="show(6)" class="agent-step mb-2">
                         <TraceCollapsible :unmount-on-hide="false">
                           <TraceCollapsibleTrigger>
                             <TraceLine>
@@ -654,7 +661,7 @@ onBeforeUnmount(() => {
                         </TraceCollapsible>
                       </Trace>
 
-                      <Trace v-if="show(7)" class="mb-2">
+                      <Trace v-if="show(7)" class="agent-step mb-2">
                         <TraceLine status="pending">
                           <TraceIcon><Clock /></TraceIcon>
                           <TraceTitle>队列：生成迁移脚本</TraceTitle>
@@ -665,7 +672,7 @@ onBeforeUnmount(() => {
                         </TraceLine>
                       </Trace>
 
-                      <Trace v-if="show(8)" class="mb-2">
+                      <Trace v-if="show(8)" class="agent-step mb-2">
                         <TraceCollapsible :unmount-on-hide="false">
                           <TraceCollapsibleTrigger>
                             <TraceLine>
@@ -683,7 +690,7 @@ onBeforeUnmount(() => {
                         </TraceCollapsible>
                       </Trace>
 
-                      <Trace v-if="show(9)" class="mb-2">
+                      <Trace v-if="show(9)" class="agent-step mb-2">
                         <TraceCollapsible :unmount-on-hide="false">
                           <TraceCollapsibleTrigger>
                             <TraceLine>
@@ -717,7 +724,7 @@ onBeforeUnmount(() => {
                         </TraceCollapsible>
                       </Trace>
 
-                      <Trace v-if="show(10)" class="mb-2">
+                      <Trace v-if="show(10)" class="agent-step mb-2">
                         <TraceCollapsible :unmount-on-hide="false">
                           <TraceCollapsibleTrigger>
                             <TraceLine status="error">
@@ -733,7 +740,7 @@ onBeforeUnmount(() => {
                         </TraceCollapsible>
                       </Trace>
 
-                      <Trace v-if="show(11)" class="mb-2">
+                      <Trace v-if="show(11)" class="agent-step mb-2">
                         <TraceCollapsible :unmount-on-hide="false">
                           <TraceCollapsibleTrigger>
                             <TraceLine>
@@ -751,7 +758,7 @@ onBeforeUnmount(() => {
                         </TraceCollapsible>
                       </Trace>
 
-                      <Trace v-if="show(12)" class="mb-2">
+                      <Trace v-if="show(12)" class="agent-step mb-2">
                         <TraceCollapsible :unmount-on-hide="false">
                           <TraceCollapsibleTrigger>
                             <TraceLine>
@@ -784,7 +791,7 @@ onBeforeUnmount(() => {
                         </TraceCollapsible>
                       </Trace>
 
-                      <Trace v-if="show(13)" class="mb-2">
+                      <Trace v-if="show(13)" class="agent-step mb-2">
                         <TraceLine>
                           <TraceIcon><Bookmark /></TraceIcon>
                           <TraceTitle>已保存检查点：表格虚拟滚动</TraceTitle>
@@ -795,7 +802,7 @@ onBeforeUnmount(() => {
                         </TraceLine>
                       </Trace>
 
-                      <Item v-if="show(14)" variant="outline" size="sm" class="mt-2">
+                      <Item v-if="show(14)" variant="outline" size="sm" class="agent-step mt-2">
                         <ItemMedia variant="icon">
                           <ShieldCheck />
                         </ItemMedia>
@@ -820,7 +827,7 @@ onBeforeUnmount(() => {
                         </ItemActions>
                       </Item>
 
-                      <Trace v-if="confirmation === 'approved' && show(15)" class="mt-2">
+                      <Trace v-if="confirmation === 'approved' && show(15)" class="agent-step mt-2">
                         <TraceLine>
                           <TraceIcon>
                             <Pencil />
