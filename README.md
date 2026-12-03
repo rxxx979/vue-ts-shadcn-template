@@ -22,6 +22,15 @@
   <img src="./docs/preview.png" alt="Vue Shadcn Admin Template preview" width="100%" />
 </p>
 
+## Branches
+
+| Branch     | Purpose                                                       |
+| ---------- | ------------------------------------------------------------- |
+| `main`     | Minimal starter: app shell + Home                             |
+| `showcase` | Demo branch: extra pages and examples built on the same shell |
+
+Use `main` when starting a new app. Browse `showcase` for demonstration pages.
+
 ## What is included
 
 - **Runtime theming** — light/dark/system, nine presets, custom primary, surface and accent colors
