@@ -4,18 +4,30 @@ import type { Component } from "vue";
 import {
   ArrowUp,
   ArrowUpRight,
+  Bookmark,
+  Bot,
+  Brain,
   Check,
   Circle,
   CircleCheck,
   CircleDot,
+  CircleX,
+  Clock,
+  File,
+  FileCode,
   FileText,
+  Folder,
+  FolderTree,
   Globe,
+  ListChecks,
   Pencil,
+  Play,
   Route,
   Search,
   ShieldCheck,
   Sparkles,
   Terminal,
+  Timer,
   X,
 } from "@lucide/vue";
 import { computed, onBeforeUnmount, ref } from "vue";
@@ -134,6 +146,54 @@ const BUILD_OUTPUT = `$ pnpm build
 > vue-tsc -b && vite build
 ✓ 542 modules transformed
 ✓ built in 720ms`;
+
+/**
+ * 测试结果
+ */
+const TEST_OUTPUT = `✓ src/pages/Projects.vue (12 tests)
+✓ src/lib/sse.ts (4 tests)
+✗ src/lib/color.ts (1 test)
+  · expected #6b7280, received #71717a`;
+
+/**
+ * 错误堆栈
+ */
+const STACK_TRACE = `TypeError: Cannot read properties of undefined
+  at oklchToHex (src/lib/color.ts:42:18)
+  at resolveChartColor (src/lib/color.ts:78:10)
+  at palette (src/pages/Charts.vue:164:21)`;
+
+/**
+ * 上下文文件
+ */
+const CONTEXT_FILES: ReadonlyArray<{ readonly name: string; readonly tokens: string }> = [
+  { name: "src/pages/Projects.vue", tokens: "1.2k" },
+  { name: "src/pages/showcase/projects-data.ts", tokens: "0.8k" },
+  { name: "src/router/routes.ts", tokens: "0.4k" },
+];
+
+/**
+ * 文件树
+ */
+const FILE_TREE: ReadonlyArray<{
+  readonly name: string;
+  readonly kind: "folder" | "file";
+  readonly depth: number;
+}> = [
+  { name: "src", kind: "folder", depth: 0 },
+  { name: "pages", kind: "folder", depth: 1 },
+  { name: "Projects.vue", kind: "file", depth: 2 },
+  { name: "components", kind: "folder", depth: 1 },
+  { name: "trace", kind: "folder", depth: 2 },
+];
+
+/**
+ * 引用来源
+ */
+const CITATIONS: ReadonlyArray<{ readonly index: number; readonly label: string; readonly url: string }> = [
+  { index: 1, label: "TanStack Table 文档", url: "https://tanstack.com/table/latest" },
+  { index: 2, label: "Unovis 文档", url: "https://unovis.dev/docs" },
+];
 
 const model = ref<string>("deepseek-v3");
 const draft = ref<string>("");
@@ -384,6 +444,55 @@ onBeforeUnmount(() => {
                     </Trace>
 
                     <Trace v-if="message.id === 'm-2'" class="mb-2">
+                      <TraceCollapsible :unmount-on-hide="false">
+                        <TraceCollapsibleTrigger>
+                          <TraceLine>
+                            <TraceIcon>
+                              <Timer />
+                            </TraceIcon>
+                            <TraceTitle>思考了 4 秒</TraceTitle>
+                          </TraceLine>
+                        </TraceCollapsibleTrigger>
+                        <TraceCollapsibleContent>
+                          <p class="text-muted-foreground text-sm leading-relaxed">
+                            表格已有分页与排序，虚拟滚动需要固定行高并把滚动容器交给
+                            useVirtualizer，同时补上空状态与加载占位。
+                          </p>
+                        </TraceCollapsibleContent>
+                      </TraceCollapsible>
+                    </Trace>
+
+                    <Trace v-if="message.id === 'm-2'" class="mb-2">
+                      <TraceCollapsible :unmount-on-hide="false">
+                        <TraceCollapsibleTrigger>
+                          <TraceLine>
+                            <TraceIcon>
+                              <Brain />
+                            </TraceIcon>
+                            <TraceTitle>研究了 3 个步骤</TraceTitle>
+                            <TraceDescription>12s</TraceDescription>
+                          </TraceLine>
+                        </TraceCollapsibleTrigger>
+                        <TraceCollapsibleContent>
+                          <Trace>
+                            <TraceLine>
+                              <TraceIcon><Search /></TraceIcon>
+                              <TraceTitle>搜索 TanStack Table 文档</TraceTitle>
+                            </TraceLine>
+                            <TraceLine>
+                              <TraceIcon><FileCode /></TraceIcon>
+                              <TraceTitle>阅读 Projects.vue</TraceTitle>
+                            </TraceLine>
+                            <TraceLine>
+                              <TraceIcon><CircleCheck /></TraceIcon>
+                              <TraceTitle>总结虚拟滚动方案</TraceTitle>
+                            </TraceLine>
+                          </Trace>
+                        </TraceCollapsibleContent>
+                      </TraceCollapsible>
+                    </Trace>
+
+                    <Trace v-if="message.id === 'm-2'" class="mb-2">
                       <TraceCollapsible default-open :unmount-on-hide="false">
                         <TraceCollapsibleTrigger>
                           <TraceLine status="running">
@@ -431,11 +540,57 @@ onBeforeUnmount(() => {
                     >
                       <BubbleContent>
                         {{ message.text }}
+                        <template v-if="message.id === 'm-2'">
+                          <a
+                            v-for="citation in CITATIONS"
+                            :key="citation.url"
+                            :href="citation.url"
+                            target="_blank"
+                            rel="noreferrer"
+                            class="bg-muted mx-0.5 inline-flex size-4 items-center justify-center rounded-full align-super text-[10px] no-underline"
+                            :aria-label="citation.label"
+                            >{{ citation.index }}</a
+                          >
+                        </template>
                         <span v-if="message.streaming" class="ml-0.5 inline-block animate-pulse">▍</span>
                       </BubbleContent>
                     </Bubble>
 
                     <template v-if="message.role === 'assistant' && message.id === 'm-2'">
+                      <Trace class="mb-2">
+                        <TraceCollapsible :unmount-on-hide="false">
+                          <TraceCollapsibleTrigger>
+                            <TraceLine>
+                              <TraceIcon><Bot /></TraceIcon>
+                              <TraceTitle>委派给子代理：表格重构</TraceTitle>
+                            </TraceLine>
+                          </TraceCollapsibleTrigger>
+                          <TraceCollapsibleContent>
+                            <Trace>
+                              <TraceLine>
+                                <TraceIcon><CircleCheck /></TraceIcon>
+                                <TraceTitle>分析表格依赖</TraceTitle>
+                              </TraceLine>
+                              <TraceLine status="running">
+                                <TraceIcon><ListChecks /></TraceIcon>
+                                <TraceTitle>迁移虚拟滚动配置</TraceTitle>
+                              </TraceLine>
+                            </Trace>
+                          </TraceCollapsibleContent>
+                        </TraceCollapsible>
+                      </Trace>
+
+                      <Trace class="mb-2">
+                        <TraceLine status="pending">
+                          <TraceIcon><Clock /></TraceIcon>
+                          <TraceTitle>队列：生成迁移脚本</TraceTitle>
+                        </TraceLine>
+                        <TraceLine status="pending">
+                          <TraceIcon><Clock /></TraceIcon>
+                          <TraceTitle>队列：运行类型检查</TraceTitle>
+                        </TraceLine>
+                      </Trace>
+
                       <Trace class="mb-2">
                         <TraceCollapsible :unmount-on-hide="false">
                           <TraceCollapsibleTrigger>
@@ -486,6 +641,84 @@ onBeforeUnmount(() => {
                             </Trace>
                           </TraceCollapsibleContent>
                         </TraceCollapsible>
+                      </Trace>
+
+                      <Trace class="mb-2">
+                        <TraceCollapsible :unmount-on-hide="false">
+                          <TraceCollapsibleTrigger>
+                            <TraceLine status="error">
+                              <TraceIcon><CircleX /></TraceIcon>
+                              <TraceTitle>测试：16 通过 · 1 失败</TraceTitle>
+                            </TraceLine>
+                          </TraceCollapsibleTrigger>
+                          <TraceCollapsibleContent>
+                            <CodeBlock size="sm">
+                              <CodeBlockContent wrap class="max-h-48">{{ TEST_OUTPUT }}</CodeBlockContent>
+                            </CodeBlock>
+                          </TraceCollapsibleContent>
+                        </TraceCollapsible>
+                      </Trace>
+
+                      <Trace class="mb-2">
+                        <TraceCollapsible :unmount-on-hide="false">
+                          <TraceCollapsibleTrigger>
+                            <TraceLine>
+                              <TraceIcon><Terminal /></TraceIcon>
+                              <TraceTitle>错误堆栈：color.ts</TraceTitle>
+                            </TraceLine>
+                          </TraceCollapsibleTrigger>
+                          <TraceCollapsibleContent>
+                            <CodeBlock size="sm">
+                              <CodeBlockContent wrap class="text-destructive max-h-48">{{
+                                STACK_TRACE
+                              }}</CodeBlockContent>
+                            </CodeBlock>
+                          </TraceCollapsibleContent>
+                        </TraceCollapsible>
+                      </Trace>
+
+                      <Trace class="mb-2">
+                        <TraceCollapsible :unmount-on-hide="false">
+                          <TraceCollapsibleTrigger>
+                            <TraceLine>
+                              <TraceIcon><FolderTree /></TraceIcon>
+                              <TraceTitle>上下文 · {{ CONTEXT_FILES.length }} 个文件</TraceTitle>
+                              <TraceDescription>2.4k tokens</TraceDescription>
+                            </TraceLine>
+                          </TraceCollapsibleTrigger>
+                          <TraceCollapsibleContent>
+                            <Trace>
+                              <TraceLine v-for="file in CONTEXT_FILES" :key="file.name">
+                                <TraceIcon><FileCode /></TraceIcon>
+                                <TraceTitle>{{ file.name }}</TraceTitle>
+                                <TraceDescription>{{ file.tokens }}</TraceDescription>
+                              </TraceLine>
+                            </Trace>
+                            <ul class="mt-2 font-mono text-xs">
+                              <li
+                                v-for="entry in FILE_TREE"
+                                :key="entry.name"
+                                class="text-muted-foreground flex items-center gap-1.5 py-0.5"
+                                :style="{ paddingLeft: `${String(entry.depth * 14)}px` }"
+                              >
+                                <Folder v-if="entry.kind === 'folder'" class="size-3.5" />
+                                <File v-else class="size-3.5" />
+                                {{ entry.name }}
+                              </li>
+                            </ul>
+                          </TraceCollapsibleContent>
+                        </TraceCollapsible>
+                      </Trace>
+
+                      <Trace class="mb-2">
+                        <TraceLine>
+                          <TraceIcon><Bookmark /></TraceIcon>
+                          <TraceTitle>已保存检查点：表格虚拟滚动</TraceTitle>
+                          <Button variant="outline" size="sm" class="ml-auto">
+                            <Play />
+                            恢复
+                          </Button>
+                        </TraceLine>
                       </Trace>
 
                       <Item variant="outline" size="sm" class="mt-2">

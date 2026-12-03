@@ -3,7 +3,6 @@ import type { RouteRecordRaw } from "vue-router";
 
 import {
   Activity,
-  Boxes,
   ChartLine,
   Code2,
   Component as ComponentIcon,
@@ -131,12 +130,6 @@ export const routes: readonly RouteItem[] = [
             name: "Ai",
             component: () => import("@/pages/Ai.vue"),
             meta: { title: "AI 对话", breadcrumb: "AI 对话", icon: Sparkles },
-          },
-          {
-            path: "ai-elements",
-            name: "AiElements",
-            component: () => import("@/pages/AiElements.vue"),
-            meta: { title: "AI 组件", breadcrumb: "AI 组件", icon: Boxes },
           },
           {
             path: "settings",
