@@ -82,6 +82,7 @@ const seedTasks = (): Task[] => [
 const tasks = ref<Task[]>(seedTasks());
 const draggingId = ref<string | null>(null);
 const overColumn = ref<ColumnId | null>(null);
+const overTaskId = ref<string | null>(null);
 const addingTo = ref<ColumnId | null>(null);
 const newTitle = ref<string>("");
 
@@ -112,15 +113,17 @@ const onDragStart = (task: Task, event: DragEvent): void => {
 const onDragEnd = (): void => {
   draggingId.value = null;
   overColumn.value = null;
+  overTaskId.value = null;
 };
 
 /**
- * 拖入某列
+ * 拖入某列（列背景）
  *
  * @param column - 目标列
  */
 const onDragOver = (column: ColumnId): void => {
   overColumn.value = column;
+  overTaskId.value = null;
 };
 
 /**
@@ -133,7 +136,49 @@ const onDragLeave = (column: ColumnId): void => {
 };
 
 /**
- * 放下任务：移动到目标列
+ * 拖到某张卡片上：用于同列排序与跨列插入
+ *
+ * @param task - 目标卡片
+ */
+const onDragOverCard = (task: Task): void => {
+  overColumn.value = task.column;
+  overTaskId.value = task.id;
+};
+
+/**
+ * 把任务移动到目标列，并插入到指定卡片之前
+ *
+ * @param taskId - 被移动的任务 id
+ * @param column - 目标列
+ * @param beforeId - 插入到该任务之前；null 表示追加到列尾
+ */
+const moveTask = (taskId: string, column: ColumnId, beforeId: string | null): void => {
+  const list = [...tasks.value];
+  const fromIndex = list.findIndex((item) => item.id === taskId);
+  if (fromIndex === -1) return;
+
+  const [task] = list.splice(fromIndex, 1);
+  task.column = column;
+
+  let insertAt = list.length;
+  if (beforeId !== null) {
+    const beforeIndex = list.findIndex((item) => item.id === beforeId);
+    if (beforeIndex !== -1) insertAt = beforeIndex;
+  } else {
+    for (let index = list.length - 1; index >= 0; index -= 1) {
+      if (list[index].column === column) {
+        insertAt = index + 1;
+        break;
+      }
+    }
+  }
+
+  list.splice(insertAt, 0, task);
+  tasks.value = list;
+};
+
+/**
+ * 在列背景上放下任务：追加到列尾
  *
  * @param column - 目标列
  * @param event - 放置事件
@@ -141,14 +186,21 @@ const onDragLeave = (column: ColumnId): void => {
 const onDrop = (column: ColumnId, event: DragEvent): void => {
   const taskId = event.dataTransfer?.getData("text/plain") || draggingId.value;
   if (taskId === null || taskId === "") return;
-  const task = tasks.value.find((item) => item.id === taskId);
-  if (task === undefined || task.column === column) {
-    onDragEnd();
-    return;
-  }
-  task.column = column;
+  moveTask(taskId, column, null);
   onDragEnd();
-  toast.success("任务已移动", { description: `${task.title} → ${COLUMNS.find((item) => item.id === column)?.title}` });
+};
+
+/**
+ * 在某张卡片上放下任务：插入到它之前
+ *
+ * @param task - 目标卡片
+ * @param event - 放置事件
+ */
+const onDropOnCard = (task: Task, event: DragEvent): void => {
+  const taskId = event.dataTransfer?.getData("text/plain") || draggingId.value;
+  if (taskId === null || taskId === "" || taskId === task.id) return;
+  moveTask(taskId, task.column, task.id);
+  onDragEnd();
 };
 
 /**
@@ -252,11 +304,14 @@ const countOf = (column: ColumnId): number => tasksOf(column).length;
             :key="task.id"
             draggable="true"
             :class="[
-              'bg-background group cursor-grab rounded-lg border p-3 shadow-xs transition-opacity active:cursor-grabbing',
+              'bg-background group cursor-grab rounded-lg border p-3 shadow-xs transition-all active:cursor-grabbing',
               draggingId === task.id ? 'opacity-40' : '',
+              overTaskId === task.id && draggingId !== task.id ? 'ring-primary/50 ring-2' : '',
             ]"
             @dragstart="onDragStart(task, $event)"
             @dragend="onDragEnd"
+            @dragover.prevent.stop="onDragOverCard(task)"
+            @drop.prevent.stop="onDropOnCard(task, $event)"
           >
             <div class="flex items-start gap-2">
               <GripVertical
