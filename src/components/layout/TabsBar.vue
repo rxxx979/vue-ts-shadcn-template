@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { GripVertical, RefreshCw, X } from "@lucide/vue";
+import { RefreshCw, X } from "@lucide/vue";
 import { computed, nextTick, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
@@ -134,7 +134,7 @@ watch(
           :data-active="tab.path === route.path"
           :draggable="true"
           :class="[
-            'group text-muted-foreground hover:bg-muted hover:text-foreground data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:ring-primary/25 data-[active=true]:ring-offset-background data-[active=true]:shadow-sm data-[active=true]:ring-2 data-[active=true]:ring-offset-1 flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-md px-2.5 text-xs font-medium transition-colors select-none',
+            'group text-muted-foreground hover:bg-muted hover:text-foreground relative data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:shadow-sm data-[active=true]:border-primary border-border/70 border flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-md px-2.5 text-xs font-medium transition-colors select-none',
             dragging === tab.path ? 'scale-95 cursor-grabbing opacity-40' : '',
           ]"
           @click="activate(tab.path)"
@@ -145,11 +145,18 @@ watch(
           @drop.prevent="dragging = null"
           @dragend="dragging = null"
         >
-          <span class="max-w-44 truncate">{{ tab.title }}</span>
+          <span
+            :class="[
+              'max-w-44 truncate transition-transform duration-150',
+              tab.affix ? '' : 'group-hover:-translate-x-3',
+            ]"
+          >
+            {{ tab.title }}
+          </span>
           <button
             v-if="!tab.affix"
             type="button"
-            class="hover:bg-primary-foreground/20 group-data-[active=false]:hover:bg-foreground/10 flex size-4 items-center justify-center rounded-sm opacity-0 transition-opacity group-hover:opacity-100"
+            class="hover:bg-primary-foreground/20 group-data-[active=false]:hover:bg-foreground/10 absolute top-1/2 right-1.5 flex size-4 -translate-y-1/2 items-center justify-center rounded-sm opacity-0 transition-opacity group-hover:opacity-100"
             :aria-label="`关闭 ${tab.title}`"
             @click.stop="close(tab.path)"
           >
@@ -159,12 +166,7 @@ watch(
       </TransitionGroup>
     </div>
 
-    <div class="text-muted-foreground/70 hidden shrink-0 items-center gap-1.5 px-3 text-[11px] lg:flex">
-      <GripVertical class="size-3" />
-      拖动标签排序 · 右键更多操作
-    </div>
-
-    <div class="flex shrink-0 items-center gap-0.5 border-l pl-2">
+    <div class="flex shrink-0 items-center gap-0.5">
       <span class="text-muted-foreground mr-1 hidden font-mono text-[10px] sm:inline">{{ tabs.length }} 个标签</span>
       <Button variant="ghost" size="icon-sm" aria-label="刷新当前标签" title="刷新当前" @click="refresh(route.path)">
         <RefreshCw />
