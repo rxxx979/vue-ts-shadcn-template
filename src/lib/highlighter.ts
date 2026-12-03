@@ -1,6 +1,7 @@
-import type { Highlighter } from "shiki";
+import type { HighlighterCore } from "shiki/core";
 
-import { createHighlighter } from "shiki";
+import { createHighlighterCore } from "shiki/core";
+import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
 
 /**
  * 支持的语言
@@ -23,21 +24,28 @@ export const CODE_LANGUAGE_LABELS: Readonly<Record<CodeLanguage, string>> = {
   json: "JSON",
 };
 
-/**
- * 内置主题：亮色与暗色
- */
-const THEMES = ["github-light", "github-dark"] as const;
-
-let instance: Highlighter | null = null;
+let instance: HighlighterCore | null = null;
 
 /**
  * 懒加载 Shiki 高亮器（首次调用时初始化）
  *
+ * 只注册用到的语言与主题，避免把完整语言包打进产物。
+ *
  * @returns 高亮器实例
  */
-export const loadHighlighter = async (): Promise<Highlighter> => {
+export const loadHighlighter = async (): Promise<HighlighterCore> => {
   if (instance !== null) return instance;
-  instance = await createHighlighter({ themes: [...THEMES], langs: [...CODE_LANGUAGES] });
+  instance = await createHighlighterCore({
+    themes: [import("shiki/themes/github-light.mjs"), import("shiki/themes/github-dark.mjs")],
+    langs: [
+      import("shiki/langs/typescript.mjs"),
+      import("shiki/langs/vue.mjs"),
+      import("shiki/langs/css.mjs"),
+      import("shiki/langs/shellscript.mjs"),
+      import("shiki/langs/json.mjs"),
+    ],
+    engine: createJavaScriptRegexEngine(),
+  });
   return instance;
 };
 
