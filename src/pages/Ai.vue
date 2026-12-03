@@ -1,0 +1,446 @@
+<script setup lang="ts">
+import type { Component } from "vue";
+
+import { ArrowUp, Check, FileText, Pencil, Search, ShieldCheck, Sparkles, X } from "@lucide/vue";
+import { computed, onBeforeUnmount, ref } from "vue";
+import { toast } from "vue-sonner";
+
+import { Badge } from "@/components/ui/badge";
+import { Bubble, BubbleContent } from "@/components/ui/bubble";
+import { Button } from "@/components/ui/button";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea } from "@/components/ui/input-group";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item";
+import { Message, MessageContent, MessageHeader } from "@/components/ui/message";
+import {
+  MessageScroller,
+  MessageScrollerButton,
+  MessageScrollerContent,
+  MessageScrollerItem,
+  MessageScrollerProvider,
+  MessageScrollerViewport,
+} from "@/components/ui/message-scroller";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Trace,
+  TraceCollapsible,
+  TraceCollapsibleContent,
+  TraceCollapsibleTrigger,
+  TraceIcon,
+  TraceLine,
+  TraceTitle,
+} from "@/components/ui/trace";
+
+/**
+ * 任务步骤状态
+ */
+type StepStatus = "pending" | "running" | "done";
+
+/**
+ * 任务步骤
+ */
+interface AgentStep {
+  /**
+   * 唯一标识
+   */
+  readonly id: string;
+  /**
+   * 步骤描述
+   */
+  readonly label: string;
+  /**
+   * 图标类型
+   */
+  readonly kind: "search" | "read" | "edit";
+  /**
+   * 状态
+   */
+  status: StepStatus;
+}
+
+/**
+ * 对话消息
+ */
+interface ChatMessage {
+  /**
+   * 唯一标识
+   */
+  readonly id: string;
+  /**
+   * 角色
+   */
+  readonly role: "user" | "assistant";
+  /**
+   * 文本内容
+   */
+  text: string;
+  /**
+   * 任务步骤
+   */
+  steps: AgentStep[];
+  /**
+   * 是否正在流式输出
+   */
+  streaming: boolean;
+}
+
+/**
+ * 可选模型
+ */
+const MODELS: ReadonlyArray<{ readonly value: string; readonly label: string }> = [
+  { value: "deepseek-v3", label: "DeepSeek V3" },
+  { value: "gpt-5", label: "GPT-5" },
+  { value: "claude-sonnet", label: "Claude Sonnet" },
+];
+
+/**
+ * 示例问答
+ */
+const SUGGESTIONS: readonly string[] = [
+  "把项目表格改成虚拟滚动",
+  "解释一下 Trace 组件的作用",
+  "为设置页补一个保存提示",
+];
+
+const model = ref<string>("deepseek-v3");
+const draft = ref<string>("");
+const busy = ref<boolean>(false);
+const confirmation = ref<"pending" | "approved" | "denied">("pending");
+
+let streamTimer: ReturnType<typeof setInterval> | null = null;
+
+/**
+ * 初始对话
+ */
+const messages = ref<ChatMessage[]>([
+  {
+    id: "m-1",
+    role: "user",
+    text: "帮我看一下项目列表页，确认表格是否已经支持虚拟滚动。",
+    steps: [],
+    streaming: false,
+  },
+  {
+    id: "m-2",
+    role: "assistant",
+    text: "项目列表页已经接入 TanStack Table v9 与 @tanstack/vue-virtual，表格区域高度撑满内容区，滚动时只渲染可视行。",
+    steps: [
+      { id: "s-1", label: "搜索 Projects.vue", kind: "search", status: "done" },
+      { id: "s-2", label: "读取表格配置", kind: "read", status: "done" },
+      { id: "s-3", label: "确认虚拟滚动接入", kind: "edit", status: "done" },
+    ],
+    streaming: false,
+  },
+]);
+
+/**
+ * 最近一条助手消息是否显示步骤
+ */
+const hasSteps = computed<boolean>(() => messages.value.some((message) => message.steps.length > 0));
+
+/**
+ * 追加一条用户消息
+ *
+ * @param text - 消息内容
+ */
+const appendUser = (text: string): void => {
+  messages.value = [
+    ...messages.value,
+    { id: `u-${String(Date.now())}`, role: "user", text, steps: [], streaming: false },
+  ];
+};
+
+/**
+ * 创建一个流式助手消息
+ *
+ * @param id - 消息 id
+ *
+ * @returns 新消息
+ */
+const createAssistant = (id: string): ChatMessage => ({
+  id,
+  role: "assistant",
+  text: "",
+  steps: [
+    { id: `${id}-1`, label: "分析需求", kind: "search", status: "running" },
+    { id: `${id}-2`, label: "读取相关文件", kind: "read", status: "pending" },
+    { id: `${id}-3`, label: "生成改动建议", kind: "edit", status: "pending" },
+  ],
+  streaming: true,
+});
+
+/**
+ * 按索引更新步骤状态
+ *
+ * @param messageId - 消息 id
+ * @param nextIndex - 进入 running 的步骤序号
+ */
+const advanceSteps = (messageId: string, nextIndex: number): void => {
+  const message = messages.value.find((item) => item.id === messageId);
+  if (message === undefined) return;
+  for (const [index, step] of message.steps.entries()) {
+    if (index < nextIndex) step.status = "done";
+    else if (index === nextIndex) step.status = "running";
+    else step.status = "pending";
+  }
+};
+
+/**
+ * 发送消息并模拟流式回复
+ */
+const send = (): void => {
+  const value = draft.value.trim();
+  if (value === "" || busy.value) return;
+
+  appendUser(value);
+  draft.value = "";
+
+  const id = `a-${String(Date.now())}`;
+  const assistant = createAssistant(id);
+  messages.value = [...messages.value, assistant];
+  busy.value = true;
+
+  const answer =
+    "我会先定位相关组件，再确认数据规模与渲染方式，最后给出最小改动方案：保持现有 TanStack Table 配置，只在表格容器上启用虚拟滚动，并补充加载骨架屏。需要我直接创建这个改动吗？";
+  const chunks = answer.match(/.{1,4}/g) ?? [];
+  let index = 0;
+
+  streamTimer = setInterval(() => {
+    const target = messages.value.find((item) => item.id === id);
+    if (target === undefined) {
+      if (streamTimer !== null) clearInterval(streamTimer);
+      return;
+    }
+
+    if (index % 6 === 0) advanceSteps(id, Math.min(2, Math.floor(index / 6)));
+    target.text += chunks[index] ?? "";
+    index += 1;
+
+    if (index >= chunks.length) {
+      if (streamTimer !== null) clearInterval(streamTimer);
+      streamTimer = null;
+      target.streaming = false;
+      advanceSteps(id, 3);
+      for (const step of target.steps) step.status = "done";
+      busy.value = false;
+    }
+  }, 90);
+};
+
+/**
+ * 点击建议词
+ *
+ * @param text - 建议内容
+ */
+const useSuggestion = (text: string): void => {
+  draft.value = text;
+};
+
+/**
+ * 允许工具执行
+ */
+const approve = (): void => {
+  confirmation.value = "approved";
+  toast.success("已允许执行", { description: "更新 src/pages/Projects.vue" });
+};
+
+/**
+ * 拒绝工具执行
+ */
+const deny = (): void => {
+  confirmation.value = "denied";
+  toast("已拒绝执行");
+};
+
+/**
+ * Trace 步骤状态
+ *
+ * @param step - 步骤
+ *
+ * @returns Running / pending / undefined
+ */
+const traceStatus = (step: AgentStep): "running" | "pending" | undefined => {
+  if (step.status === "running") return "running";
+  if (step.status === "pending") return "pending";
+  return undefined;
+};
+
+/**
+ * 步骤图标
+ *
+ * @param kind - 步骤类型
+ *
+ * @returns 图标组件
+ */
+const stepIcon = (kind: AgentStep["kind"]): Component => {
+  if (kind === "read") return FileText;
+  if (kind === "edit") return Pencil;
+  return Search;
+};
+
+onBeforeUnmount(() => {
+  if (streamTimer !== null) clearInterval(streamTimer);
+});
+</script>
+
+<template>
+  <div class="flex min-h-0 w-full flex-1 flex-col gap-4">
+    <div class="flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h1 class="text-3xl font-semibold tracking-[-0.03em]">AI 对话</h1>
+        <p class="text-muted-foreground mt-1 text-sm leading-relaxed">
+          基于 shadcn-vue AI Elements 的组合：消息流、任务步骤（Trace）、工具确认与提示输入。
+        </p>
+      </div>
+      <div class="flex items-center gap-2">
+        <Badge variant="outline" class="gap-1">
+          <Sparkles class="size-3" />
+          演示模式
+        </Badge>
+        <Select v-model="model">
+          <SelectTrigger class="w-40">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem v-for="item in MODELS" :key="item.value" :value="item.value">
+              {{ item.label }}
+            </SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+    </div>
+
+    <div class="min-h-0 flex-1 overflow-hidden rounded-xl border bg-card/60">
+      <MessageScrollerProvider auto-scroll>
+        <MessageScroller>
+          <MessageScrollerViewport>
+            <MessageScrollerContent class="gap-6 p-4">
+              <MessageScrollerItem
+                v-for="message in messages"
+                :key="message.id"
+                :message-id="message.id"
+                :scroll-anchor="message.role === 'user'"
+              >
+                <Message :align="message.role === 'user' ? 'end' : 'start'">
+                  <MessageContent>
+                    <MessageHeader v-if="message.role === 'assistant'" class="text-xs font-medium">
+                      助手
+                      <Badge v-if="message.streaming" variant="secondary" class="ml-2 text-[10px]">生成中</Badge>
+                    </MessageHeader>
+
+                    <Trace v-if="message.steps.length > 0" class="mb-2">
+                      <TraceCollapsible :default-open="message.streaming" :unmount-on-hide="false">
+                        <TraceCollapsibleTrigger>
+                          <TraceLine :status="message.streaming ? 'running' : undefined">
+                            <TraceTitle>
+                              {{ message.streaming ? "正在处理任务" : `完成了 ${message.steps.length} 个步骤` }}
+                            </TraceTitle>
+                          </TraceLine>
+                        </TraceCollapsibleTrigger>
+                        <TraceCollapsibleContent>
+                          <Trace>
+                            <TraceLine v-for="step in message.steps" :key="step.id" :status="traceStatus(step)">
+                              <TraceIcon>
+                                <component :is="stepIcon(step.kind)" />
+                              </TraceIcon>
+                              <TraceTitle>{{ step.label }}</TraceTitle>
+                            </TraceLine>
+                          </Trace>
+                        </TraceCollapsibleContent>
+                      </TraceCollapsible>
+                    </Trace>
+
+                    <Bubble
+                      :align="message.role === 'user' ? 'end' : 'start'"
+                      :variant="message.role === 'user' ? 'muted' : 'ghost'"
+                    >
+                      <BubbleContent>
+                        {{ message.text }}
+                        <span v-if="message.streaming" class="ml-0.5 inline-block animate-pulse">▍</span>
+                      </BubbleContent>
+                    </Bubble>
+
+                    <template v-if="message.role === 'assistant' && message.id === 'm-2'">
+                      <Item variant="outline" size="sm" class="mt-2">
+                        <ItemMedia variant="icon">
+                          <ShieldCheck />
+                        </ItemMedia>
+                        <ItemContent>
+                          <ItemTitle>允许执行这个改动吗？</ItemTitle>
+                          <ItemDescription>将修改 src/pages/Projects.vue，为表格容器启用虚拟滚动。</ItemDescription>
+                        </ItemContent>
+                        <ItemActions v-if="confirmation === 'pending'">
+                          <Button variant="outline" size="sm" @click="deny">
+                            <X />
+                            拒绝
+                          </Button>
+                          <Button size="sm" @click="approve">
+                            <Check />
+                            允许
+                          </Button>
+                        </ItemActions>
+                        <ItemActions v-else>
+                          <Badge :variant="confirmation === 'approved' ? 'default' : 'outline'">
+                            {{ confirmation === "approved" ? "已允许" : "已拒绝" }}
+                          </Badge>
+                        </ItemActions>
+                      </Item>
+
+                      <Trace v-if="confirmation === 'approved'" class="mt-2">
+                        <TraceLine>
+                          <TraceIcon>
+                            <Pencil />
+                          </TraceIcon>
+                          <TraceTitle>已更新 src/pages/Projects.vue</TraceTitle>
+                        </TraceLine>
+                      </Trace>
+                    </template>
+                  </MessageContent>
+                </Message>
+              </MessageScrollerItem>
+              <div v-if="hasSteps === false" class="h-24" />
+            </MessageScrollerContent>
+          </MessageScrollerViewport>
+          <MessageScrollerButton />
+        </MessageScroller>
+      </MessageScrollerProvider>
+    </div>
+
+    <div class="space-y-3">
+      <div v-if="messages.length <= 2" class="flex flex-wrap gap-2">
+        <Button
+          v-for="suggestion in SUGGESTIONS"
+          :key="suggestion"
+          variant="outline"
+          size="sm"
+          @click="useSuggestion(suggestion)"
+        >
+          {{ suggestion }}
+        </Button>
+      </div>
+
+      <InputGroup>
+        <InputGroupTextarea
+          v-model="draft"
+          placeholder="给助手发消息，Enter 发送，Shift + Enter 换行"
+          rows="1"
+          class="max-h-32 min-h-11 py-3"
+          @keydown.enter.exact.prevent="send"
+        />
+        <InputGroupAddon align="inline-end">
+          <InputGroupButton
+            variant="default"
+            size="icon-sm"
+            aria-label="发送"
+            :disabled="busy || draft.trim() === ''"
+            @click="send"
+          >
+            <ArrowUp />
+          </InputGroupButton>
+        </InputGroupAddon>
+      </InputGroup>
+      <p class="text-muted-foreground text-center text-[11px]">
+        当前模型：{{ MODELS.find((item) => item.value === model)?.label }} · 内容仅用于界面演示
+      </p>
+    </div>
+  </div>
+</template>

@@ -9,6 +9,7 @@ import {
   FolderKanban,
   Home as HomeIcon,
   Kanban,
+  Sparkles,
   Upload as UploadIcon,
   Layers,
   Settings as SettingsIcon,
@@ -123,6 +124,12 @@ export const routes: readonly RouteItem[] = [
             name: "Charts",
             component: () => import("@/pages/Charts.vue"),
             meta: { title: "图表", breadcrumb: "图表", icon: ChartLine },
+          },
+          {
+            path: "ai",
+            name: "Ai",
+            component: () => import("@/pages/Ai.vue"),
+            meta: { title: "AI 对话", breadcrumb: "AI 对话", icon: Sparkles },
           },
           {
             path: "settings",
