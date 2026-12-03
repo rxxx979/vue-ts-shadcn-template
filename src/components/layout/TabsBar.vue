@@ -97,6 +97,18 @@ const openMenu = (event: MouseEvent, path: string): void => {
 };
 
 /**
+ * 在标签栏空白处放下：移动到末尾
+ */
+const onBarDrop = (): void => {
+  const from = dragging.value;
+  dragging.value = null;
+  if (from === null) return;
+  const last = tabs.value.at(-1);
+  if (last === undefined || last.path === from) return;
+  tabsStore.reorderTab(from, last.path, "after");
+};
+
+/**
  * 拖动经过标签时实时排挤换位
  *
  * @param event - 拖拽事件
@@ -124,7 +136,12 @@ watch(
 </script>
 
 <template>
-  <div class="bg-background/80 flex shrink-0 items-center gap-1 border-b px-2 py-1.5">
+  <div
+    class="bg-background/80 flex shrink-0 items-center gap-1 border-b px-2 py-1.5"
+    data-tabs-bar
+    @dragover.prevent
+    @drop.prevent="onBarDrop"
+  >
     <div ref="scroller" class="no-scrollbar flex flex-1 items-center gap-1 overflow-x-auto">
       <TransitionGroup name="tab-move" tag="div" class="flex flex-1 items-center gap-1">
         <div
@@ -143,7 +160,7 @@ watch(
           @dragstart="dragging = tab.path"
           @dragenter.prevent="onDragEnter($event, tab.path)"
           @dragover.prevent
-          @drop.prevent="dragging = null"
+          @drop.prevent.stop="dragging = null"
           @dragend="dragging = null"
         >
           <span class="max-w-44 truncate">{{ tab.title }}</span>
