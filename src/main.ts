@@ -3,6 +3,7 @@ import piniaPluginPersistedstate from "pinia-plugin-persistedstate";
 import { createApp } from "vue";
 
 import "./styles/index.css";
+import "vue-sonner/style.css";
 import App from "./App.vue";
 import { router } from "./router";
 
