@@ -9,6 +9,10 @@
 @custom-variant data-closed (&[data-state="closed"]);
 @custom-variant data-checked (&[data-state="checked"]);
 @custom-variant data-unchecked (&[data-state="unchecked"]);
+@custom-variant data-active (&:is([data-state="active"], [data-active]));
+@custom-variant data-selected (&:is([data-state="selected"], [data-selected]));
+@custom-variant data-horizontal (&:is([data-orientation="horizontal"], [data-horizontal]));
+@custom-variant data-vertical (&:is([data-orientation="vertical"], [data-vertical]));
 
 @theme inline {
   --font-heading: var(--app-font);
