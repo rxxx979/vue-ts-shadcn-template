@@ -1,7 +1,7 @@
 import type { Component } from "vue";
 import type { RouteRecordRaw } from "vue-router";
 
-import { Home as HomeIcon, Layers, Settings as SettingsIcon } from "@lucide/vue";
+import { Component as ComponentIcon, Home as HomeIcon, Layers, Settings as SettingsIcon } from "@lucide/vue";
 
 /**
  * 路由元信息：驱动侧边栏菜单与面包屑
@@ -64,6 +64,12 @@ export const routes: readonly RouteItem[] = [
             name: "Stack",
             component: () => import("@/pages/Stack.vue"),
             meta: { title: "技术栈", breadcrumb: "技术栈", icon: Layers },
+          },
+          {
+            path: "components",
+            name: "Components",
+            component: () => import("@/pages/Components.vue"),
+            meta: { title: "组件", breadcrumb: "组件", icon: ComponentIcon },
           },
           {
             path: "settings",
