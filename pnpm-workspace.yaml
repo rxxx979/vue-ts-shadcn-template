@@ -1,0 +1,4 @@
+allowBuilds:
+  pnpm: true
+minimumReleaseAgeExclude:
+  - vue-router@5.6.1
