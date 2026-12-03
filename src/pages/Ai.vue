@@ -1,13 +1,30 @@
 <script setup lang="ts">
 import type { Component } from "vue";
 
-import { ArrowUp, Check, FileText, Pencil, Search, ShieldCheck, Sparkles, X } from "@lucide/vue";
+import {
+  ArrowUp,
+  ArrowUpRight,
+  Check,
+  Circle,
+  CircleCheck,
+  CircleDot,
+  FileText,
+  Globe,
+  Pencil,
+  Route,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  Terminal,
+  X,
+} from "@lucide/vue";
 import { computed, onBeforeUnmount, ref } from "vue";
 import { toast } from "vue-sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { Button } from "@/components/ui/button";
+import { CodeBlock, CodeBlockContent } from "@/components/ui/code-block";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea } from "@/components/ui/input-group";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item";
 import { Message, MessageContent, MessageHeader } from "@/components/ui/message";
@@ -25,6 +42,7 @@ import {
   TraceCollapsible,
   TraceCollapsibleContent,
   TraceCollapsibleTrigger,
+  TraceDescription,
   TraceIcon,
   TraceLine,
   TraceTitle,
@@ -100,6 +118,22 @@ const SUGGESTIONS: readonly string[] = [
   "解释一下 Trace 组件的作用",
   "为设置页补一个保存提示",
 ];
+
+/**
+ * 引用来源
+ */
+const SOURCES: ReadonlyArray<{ readonly title: string; readonly url: string }> = [
+  { title: "TanStack Table v9 文档", url: "https://tanstack.com/table/latest" },
+  { title: "Unovis Virtual 文档", url: "https://unovis.dev/docs" },
+];
+
+/**
+ * 工具输出示例
+ */
+const BUILD_OUTPUT = `$ pnpm build
+> vue-tsc -b && vite build
+✓ 542 modules transformed
+✓ built in 720ms`;
 
 const model = ref<string>("deepseek-v3");
 const draft = ref<string>("");
@@ -288,7 +322,7 @@ onBeforeUnmount(() => {
       <div>
         <h1 class="text-3xl font-semibold tracking-[-0.03em]">AI 对话</h1>
         <p class="text-muted-foreground mt-1 text-sm leading-relaxed">
-          基于 shadcn-vue AI Elements 的组合：消息流、任务步骤（Trace）、工具确认与提示输入。
+          基于 shadcn-vue AI Elements：消息流、任务步骤、计划、工具调用（CodeBlock）、来源引用与工具确认。
         </p>
       </div>
       <div class="flex items-center gap-2">
@@ -349,6 +383,48 @@ onBeforeUnmount(() => {
                       </TraceCollapsible>
                     </Trace>
 
+                    <Trace v-if="message.id === 'm-2'" class="mb-2">
+                      <TraceCollapsible default-open :unmount-on-hide="false">
+                        <TraceCollapsibleTrigger>
+                          <TraceLine status="running">
+                            <TraceIcon>
+                              <Route />
+                            </TraceIcon>
+                            <TraceTitle>计划：改造项目表格</TraceTitle>
+                            <TraceDescription>3 of 4 done</TraceDescription>
+                          </TraceLine>
+                        </TraceCollapsibleTrigger>
+                        <TraceCollapsibleContent>
+                          <Trace>
+                            <TraceLine>
+                              <TraceIcon>
+                                <CircleCheck />
+                              </TraceIcon>
+                              <TraceTitle>读取表格配置</TraceTitle>
+                            </TraceLine>
+                            <TraceLine>
+                              <TraceIcon>
+                                <CircleCheck />
+                              </TraceIcon>
+                              <TraceTitle>启用虚拟滚动</TraceTitle>
+                            </TraceLine>
+                            <TraceLine status="running">
+                              <TraceIcon>
+                                <CircleDot />
+                              </TraceIcon>
+                              <TraceTitle>补加载骨架屏</TraceTitle>
+                            </TraceLine>
+                            <TraceLine status="pending">
+                              <TraceIcon>
+                                <Circle />
+                              </TraceIcon>
+                              <TraceTitle>运行类型检查</TraceTitle>
+                            </TraceLine>
+                          </Trace>
+                        </TraceCollapsibleContent>
+                      </TraceCollapsible>
+                    </Trace>
+
                     <Bubble
                       :align="message.role === 'user' ? 'end' : 'start'"
                       :variant="message.role === 'user' ? 'muted' : 'ghost'"
@@ -360,6 +436,58 @@ onBeforeUnmount(() => {
                     </Bubble>
 
                     <template v-if="message.role === 'assistant' && message.id === 'm-2'">
+                      <Trace class="mb-2">
+                        <TraceCollapsible :unmount-on-hide="false">
+                          <TraceCollapsibleTrigger>
+                            <TraceLine>
+                              <TraceIcon>
+                                <Terminal />
+                              </TraceIcon>
+                              <TraceTitle>运行 pnpm build</TraceTitle>
+                            </TraceLine>
+                          </TraceCollapsibleTrigger>
+                          <TraceCollapsibleContent>
+                            <CodeBlock size="sm">
+                              <CodeBlockContent wrap class="max-h-64">{{ BUILD_OUTPUT }}</CodeBlockContent>
+                            </CodeBlock>
+                          </TraceCollapsibleContent>
+                        </TraceCollapsible>
+                      </Trace>
+
+                      <Trace class="mb-2">
+                        <TraceCollapsible :unmount-on-hide="false">
+                          <TraceCollapsibleTrigger>
+                            <TraceLine>
+                              <TraceIcon>
+                                <Globe />
+                              </TraceIcon>
+                              <TraceTitle>使用了 {{ SOURCES.length }} 个来源</TraceTitle>
+                            </TraceLine>
+                          </TraceCollapsibleTrigger>
+                          <TraceCollapsibleContent>
+                            <Trace>
+                              <a
+                                v-for="source in SOURCES"
+                                :key="source.url"
+                                :href="source.url"
+                                target="_blank"
+                                rel="noreferrer"
+                              >
+                                <TraceLine>
+                                  <TraceIcon>
+                                    <Globe />
+                                  </TraceIcon>
+                                  <TraceTitle>{{ source.title }}</TraceTitle>
+                                  <TraceIcon>
+                                    <ArrowUpRight />
+                                  </TraceIcon>
+                                </TraceLine>
+                              </a>
+                            </Trace>
+                          </TraceCollapsibleContent>
+                        </TraceCollapsible>
+                      </Trace>
+
                       <Item variant="outline" size="sm" class="mt-2">
                         <ItemMedia variant="icon">
                           <ShieldCheck />
