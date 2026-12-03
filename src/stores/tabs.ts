@@ -232,9 +232,15 @@ export const useTabsStore = defineStore(
       const source = tabs.value.find((item) => item.path === fromPath);
       if (source === undefined || source.affix) return;
 
+      const currentFrom = tabs.value.findIndex((item) => item.path === fromPath);
+      const currentTo = tabs.value.findIndex((item) => item.path === toPath);
+      if (currentFrom === -1 || currentTo === -1) return;
+      // 已经处于目标位置时不再移动，避免拖动时来回抖动
+      if (position === "before" && currentFrom === currentTo - 1) return;
+      if (position === "after" && currentFrom === currentTo + 1) return;
+
       const list = [...tabs.value];
       const fromIndex = list.findIndex((item) => item.path === fromPath);
-      if (fromIndex === -1) return;
       const [moved] = list.splice(fromIndex, 1);
 
       const targetIndex = list.findIndex((item) => item.path === toPath);
