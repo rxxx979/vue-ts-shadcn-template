@@ -1,6 +1,6 @@
 {
   "name": "vue-ts-shadcn-template",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "description": "Vue 3 admin template with runtime theming, app shell and command palette.",
   "license": "MIT",
