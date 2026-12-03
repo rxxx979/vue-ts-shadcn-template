@@ -1,8 +1,8 @@
 import type { Component } from "vue";
 
-import { routes } from "./index";
+import { routes } from "./routes";
 
-import type { Handler, RouteItem } from "./index";
+import type { Handler, RouteItem } from "./routes";
 
 /**
  * 导航项：从路由表投影出的纯展示数据
@@ -27,6 +27,28 @@ export interface NavigationEntry {
 }
 
 /**
+ * 导航分节：连续的无标签项归入同一个无标签节
+ */
+export interface NavigationSection {
+  /**
+   * 节标签（undefined 表示无标签节）
+   */
+  readonly label?: string;
+  /**
+   * 节内导航项
+   */
+  readonly items: readonly NavigationEntry[];
+}
+
+/**
+ * 构造分节时使用的可变结构
+ */
+interface MutableSection {
+  label?: string;
+  items: NavigationEntry[];
+}
+
+/**
  * 规范化路径，避免拼接出 `//` 或末尾斜杠
  *
  * @param path - 原始路径
@@ -36,6 +58,20 @@ export interface NavigationEntry {
 const normalizePath = (path: string): string => {
   const normalized = path.replaceAll(/\/+/g, "/");
   return normalized === "/" ? normalized : normalized.replace(/\/$/, "");
+};
+
+/**
+ * 拼接父子路径
+ *
+ * @param parentPath - 父路径
+ * @param path - 子路径
+ *
+ * @returns 拼接后的路径
+ */
+const joinPath = (parentPath: string, path: string): string => {
+  if (path.startsWith("/")) return path;
+  if (path === "") return parentPath === "" ? "/" : parentPath;
+  return `${parentPath}/${path}`;
 };
 
 /**
@@ -49,7 +85,7 @@ const isHandler = (value: unknown): value is Handler =>
   typeof value === "object" && value !== null && ("title" in value || "breadcrumb" in value || "icon" in value);
 
 /**
- * 路由表 → 导航项
+ * 路由表 → 扁平导航项
  *
  * 只保留同时具备 title 与 breadcrumb 的路由；子路由继承父路径。
  *
@@ -68,17 +104,16 @@ export const toNavigation = (items: readonly RouteItem[]): NavigationEntry[] => 
    */
   const walk = (current: readonly RouteItem[], parentPath: string): void => {
     for (const route of current) {
-      const path = route.path.startsWith("/") ? route.path : `${parentPath}/${route.path}`;
-      const normalizedPath = normalizePath(path.endsWith("/") && path !== "/" ? path.slice(0, -1) : path);
+      const fullPath = normalizePath(joinPath(parentPath, route.path));
       const handler = isHandler(route.meta) ? route.meta : undefined;
       const { title, breadcrumb, icon } = handler ?? {};
 
       if (title !== undefined && breadcrumb !== undefined) {
-        entries.push({ path: normalizedPath, title, breadcrumb, icon });
+        entries.push({ path: fullPath, title, breadcrumb, icon });
       }
 
       if (route.children !== undefined && route.children.length > 0) {
-        walk(route.children, normalizedPath);
+        walk(route.children, fullPath);
       }
     }
   };
@@ -86,25 +121,6 @@ export const toNavigation = (items: readonly RouteItem[]): NavigationEntry[] => 
   walk(items, "");
   return entries;
 };
-
-/**
- * 应用导航项（路由表静态，模块加载时计算一次）
- */
-export const navigation: readonly NavigationEntry[] = toNavigation(routes);
-
-/**
- * 导航分节：连续的无标签项归入同一个无标签节
- */
-export interface NavigationSection {
-  /**
-   * 节标签（undefined 表示无标签节）
-   */
-  readonly label?: string;
-  /**
-   * 节内导航项
-   */
-  readonly items: readonly NavigationEntry[];
-}
 
 /**
  * 路由表 → 带分节的导航
@@ -116,44 +132,66 @@ export interface NavigationSection {
  * @returns 可渲染的导航分节
  */
 export const toNavigationSections = (items: readonly RouteItem[]): NavigationSection[] => {
-  const sections: NavigationSection[] = [];
+  const sections: MutableSection[] = [];
 
   /**
-   * 把导航项并入最后一个无标签节，没有则新建
+   * 追加导航项：无标签节内合并，否则新开一节
    *
-   * @param entries - 新的导航项
+   * @param entry - 导航项
+   * @param section - 指定的目标节
    */
-  const appendToOpenSection = (entries: readonly NavigationEntry[]): void => {
-    if (entries.length === 0) return;
-    const last = sections.at(-1);
-    if (last !== undefined && last.label === undefined) {
-      sections[sections.length - 1] = { items: [...last.items, ...entries] };
+  const addEntry = (entry: NavigationEntry, section?: MutableSection): void => {
+    if (section !== undefined) {
+      section.items.push(entry);
       return;
     }
-    sections.push({ items: entries });
+
+    const last = sections.at(-1);
+    if (last !== undefined && last.label === undefined) {
+      last.items.push(entry);
+      return;
+    }
+
+    sections.push({ items: [entry] });
   };
 
-  for (const route of items) {
-    const handler = isHandler(route.meta) ? route.meta : undefined;
+  /**
+   * 递归遍历路由树
+   *
+   * @param current - 当前层路由
+   * @param parentPath - 父级完整路径
+   * @param section - 当前所属的带标签节
+   */
+  const walk = (current: readonly RouteItem[], parentPath: string, section?: MutableSection): void => {
+    for (const route of current) {
+      const fullPath = normalizePath(joinPath(parentPath, route.path));
+      const handler = isHandler(route.meta) ? route.meta : undefined;
 
-    if (handler?.navGroup === true && handler.title !== undefined) {
-      sections.push({ label: handler.title, items: toNavigation(route.children ?? []) });
-      continue;
+      if (handler?.navGroup === true && handler.title !== undefined) {
+        const nextSection: MutableSection = { label: handler.title, items: [] };
+        sections.push(nextSection);
+        walk(route.children ?? [], fullPath, nextSection);
+        continue;
+      }
+
+      if (handler?.title !== undefined && handler.breadcrumb !== undefined) {
+        addEntry({ path: fullPath, title: handler.title, breadcrumb: handler.breadcrumb, icon: handler.icon }, section);
+      }
+
+      if (route.children !== undefined && route.children.length > 0) {
+        walk(route.children, fullPath, section);
+      }
     }
+  };
 
-    const entries = toNavigation([route]);
-    if (entries.length > 0) {
-      appendToOpenSection(entries);
-      continue;
-    }
-
-    for (const child of route.children ?? []) {
-      appendToOpenSection(toNavigation([child]));
-    }
-  }
-
+  walk(items, "");
   return sections;
 };
+
+/**
+ * 应用导航项（路由表静态，模块加载时计算一次）
+ */
+export const navigation: readonly NavigationEntry[] = toNavigation(routes);
 
 /**
  * 侧边栏分节导航
