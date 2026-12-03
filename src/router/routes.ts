@@ -2,10 +2,14 @@ import type { Component } from "vue";
 import type { RouteRecordRaw } from "vue-router";
 
 import {
+  Activity,
+  ChartLine,
+  Code2,
   Component as ComponentIcon,
   FolderKanban,
   Home as HomeIcon,
   Kanban,
+  Upload as UploadIcon,
   Layers,
   Settings as SettingsIcon,
 } from "@lucide/vue";
@@ -95,6 +99,30 @@ export const routes: readonly RouteItem[] = [
             name: "Kanban",
             component: () => import("@/pages/Kanban.vue"),
             meta: { title: "看板", breadcrumb: "看板", icon: Kanban },
+          },
+          {
+            path: "code",
+            name: "Code",
+            component: () => import("@/pages/Code.vue"),
+            meta: { title: "代码高亮", breadcrumb: "代码高亮", icon: Code2 },
+          },
+          {
+            path: "sse",
+            name: "Sse",
+            component: () => import("@/pages/Sse.vue"),
+            meta: { title: "实时事件", breadcrumb: "实时事件", icon: Activity },
+          },
+          {
+            path: "upload",
+            name: "Upload",
+            component: () => import("@/pages/Upload.vue"),
+            meta: { title: "上传", breadcrumb: "上传", icon: UploadIcon },
+          },
+          {
+            path: "charts",
+            name: "Charts",
+            component: () => import("@/pages/Charts.vue"),
+            meta: { title: "图表", breadcrumb: "图表", icon: ChartLine },
           },
           {
             path: "settings",

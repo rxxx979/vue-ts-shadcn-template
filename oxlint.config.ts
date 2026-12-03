@@ -131,6 +131,7 @@ export default defineConfig({
               "InputEvent",
               "SubmitEvent",
               "DragEvent",
+              "MessageEvent",
             ],
           },
         ],
