@@ -442,7 +442,7 @@ const toggleManualSort = (): void => {
 </script>
 
 <template>
-  <div class="flex w-full flex-1 flex-col gap-5">
+  <div class="flex min-h-0 w-full flex-1 flex-col gap-5">
     <div class="flex flex-wrap items-end justify-between gap-3">
       <div>
         <h1 class="text-3xl font-semibold tracking-[-0.03em]">项目</h1>
@@ -536,7 +536,7 @@ const toggleManualSort = (): void => {
       <span class="text-muted-foreground ml-auto font-mono text-[11px]">{{ filteredCount }} 个项目</span>
     </div>
 
-    <div ref="scrollRef" class="max-h-[560px] overflow-auto rounded-xl border">
+    <div ref="scrollRef" class="min-h-[320px] flex-1 overflow-auto rounded-xl border">
       <Table>
         <TableHeader>
           <TableRow v-for="headerGroup in table.getHeaderGroups()" :key="headerGroup.id">
