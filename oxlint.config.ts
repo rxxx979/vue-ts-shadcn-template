@@ -117,6 +117,11 @@ export default defineConfig({
         treatMethodsAsReadonly: true,
         allow: [
           {
+            from: "package",
+            package: "vue",
+            name: ["Component"],
+          },
+          {
             from: "lib",
             name: [
               "HTMLElement",

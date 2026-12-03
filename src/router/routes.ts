@@ -145,6 +145,7 @@ export const routes: readonly RouteItem[] = [
         component: () => import("@/pages/NotFound.vue"),
         meta: {
           breadcrumb: "页面未找到",
+          tab: false,
         },
       },
     ],
