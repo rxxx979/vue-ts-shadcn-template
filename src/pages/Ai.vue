@@ -30,7 +30,7 @@ import {
   Timer,
   X,
 } from "@lucide/vue";
-import { computed, onBeforeUnmount, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { toast } from "vue-sonner";
 
 import { Badge } from "@/components/ui/badge";
@@ -204,8 +204,10 @@ let streamTimer: ReturnType<typeof setInterval> | null = null;
 
 /**
  * 初始对话
+ *
+ * @returns 初始消息列表
  */
-const messages = ref<ChatMessage[]>([
+const initialMessages = (): ChatMessage[] => [
   {
     id: "m-1",
     role: "user",
@@ -224,7 +226,76 @@ const messages = ref<ChatMessage[]>([
     ],
     streaming: false,
   },
-]);
+];
+
+const messages = ref<ChatMessage[]>(initialMessages());
+
+/**
+ * 演示阶段（0–15）
+ */
+const stage = ref<number>(16);
+
+/**
+ * 演示最后阶段
+ */
+const DEMO_END = 15;
+
+/**
+ * 演示计时器
+ */
+let demoTimer: ReturnType<typeof setInterval> | null = null;
+
+/**
+ * 计划步骤
+ */
+const PLAN_STEPS: readonly string[] = ["读取表格配置", "启用虚拟滚动", "补加载骨架屏", "运行类型检查"];
+
+/**
+ * 当前阶段是否已到达
+ *
+ * @param value - 阶段序号
+ *
+ * @returns 是否可见
+ */
+const show = (value: number): boolean => stage.value >= value;
+
+/**
+ * 计划步骤状态
+ *
+ * @param index - 步骤序号
+ *
+ * @returns 状态
+ */
+const planStatus = (index: number): "running" | "pending" | undefined => {
+  const done = Math.min(PLAN_STEPS.length, Math.max(0, stage.value - 3));
+  if (index < done) return undefined;
+  if (index === done) return "running";
+  return "pending";
+};
+
+/**
+ * 计划完成数
+ */
+const planDone = computed<number>(() => Math.min(PLAN_STEPS.length, Math.max(0, stage.value - 3)));
+
+/**
+ * 播放演示
+ */
+const startDemo = (): void => {
+  if (demoTimer !== null) clearInterval(demoTimer);
+  stage.value = 0;
+  confirmation.value = "pending";
+  messages.value = initialMessages();
+
+  demoTimer = setInterval(() => {
+    if (stage.value >= DEMO_END) {
+      if (demoTimer !== null) clearInterval(demoTimer);
+      demoTimer = null;
+      return;
+    }
+    stage.value += 1;
+  }, 650);
+};
 
 /**
  * 最近一条助手消息是否显示步骤
@@ -284,6 +355,12 @@ const advanceSteps = (messageId: string, nextIndex: number): void => {
 const send = (): void => {
   const value = draft.value.trim();
   if (value === "" || busy.value) return;
+
+  if (demoTimer !== null) {
+    clearInterval(demoTimer);
+    demoTimer = null;
+  }
+  stage.value = DEMO_END;
 
   appendUser(value);
   draft.value = "";
@@ -371,8 +448,13 @@ const stepIcon = (kind: AgentStep["kind"]): Component => {
   return Search;
 };
 
+onMounted(() => {
+  startDemo();
+});
+
 onBeforeUnmount(() => {
   if (streamTimer !== null) clearInterval(streamTimer);
+  if (demoTimer !== null) clearInterval(demoTimer);
 });
 </script>
 
@@ -382,10 +464,14 @@ onBeforeUnmount(() => {
       <div>
         <h1 class="text-3xl font-semibold tracking-[-0.03em]">AI 对话</h1>
         <p class="text-muted-foreground mt-1 text-sm leading-relaxed">
-          基于 shadcn-vue AI Elements：消息流、任务步骤、计划、工具调用（CodeBlock）、来源引用与工具确认。
+          基于 shadcn-vue AI Elements 的完整 agent 回合：「重新演示」会按时间顺序播放思考、计划、工具调用、测试与确认。
         </p>
       </div>
       <div class="flex items-center gap-2">
+        <Button variant="outline" size="sm" @click="startDemo">
+          <Play />
+          重新演示
+        </Button>
         <Badge variant="outline" class="gap-1">
           <Sparkles class="size-3" />
           演示模式
@@ -421,7 +507,10 @@ onBeforeUnmount(() => {
                       <Badge v-if="message.streaming" variant="secondary" class="ml-2 text-[10px]">生成中</Badge>
                     </MessageHeader>
 
-                    <Trace v-if="message.steps.length > 0" class="mb-2">
+                    <Trace
+                      v-if="message.steps.length > 0 && (message.role === 'user' || message.id !== 'm-2' || show(4))"
+                      class="mb-2"
+                    >
                       <TraceCollapsible :default-open="message.streaming" :unmount-on-hide="false">
                         <TraceCollapsibleTrigger>
                           <TraceLine :status="message.streaming ? 'running' : undefined">
@@ -443,7 +532,7 @@ onBeforeUnmount(() => {
                       </TraceCollapsible>
                     </Trace>
 
-                    <Trace v-if="message.id === 'm-2'" class="mb-2">
+                    <Trace v-if="message.id === 'm-2' && show(1)" class="mb-2">
                       <TraceCollapsible :unmount-on-hide="false">
                         <TraceCollapsibleTrigger>
                           <TraceLine>
@@ -462,7 +551,7 @@ onBeforeUnmount(() => {
                       </TraceCollapsible>
                     </Trace>
 
-                    <Trace v-if="message.id === 'm-2'" class="mb-2">
+                    <Trace v-if="message.id === 'm-2' && show(2)" class="mb-2">
                       <TraceCollapsible :unmount-on-hide="false">
                         <TraceCollapsibleTrigger>
                           <TraceLine>
@@ -492,42 +581,26 @@ onBeforeUnmount(() => {
                       </TraceCollapsible>
                     </Trace>
 
-                    <Trace v-if="message.id === 'm-2'" class="mb-2">
+                    <Trace v-if="message.id === 'm-2' && show(3)" class="mb-2">
                       <TraceCollapsible default-open :unmount-on-hide="false">
                         <TraceCollapsibleTrigger>
-                          <TraceLine status="running">
+                          <TraceLine :status="planDone >= PLAN_STEPS.length ? undefined : 'running'">
                             <TraceIcon>
                               <Route />
                             </TraceIcon>
                             <TraceTitle>计划：改造项目表格</TraceTitle>
-                            <TraceDescription>3 of 4 done</TraceDescription>
+                            <TraceDescription>{{ planDone }} of {{ PLAN_STEPS.length }} done</TraceDescription>
                           </TraceLine>
                         </TraceCollapsibleTrigger>
                         <TraceCollapsibleContent>
                           <Trace>
-                            <TraceLine>
+                            <TraceLine v-for="(step, index) in PLAN_STEPS" :key="step" :status="planStatus(index)">
                               <TraceIcon>
-                                <CircleCheck />
+                                <CircleCheck v-if="planStatus(index) === undefined" />
+                                <CircleDot v-else-if="planStatus(index) === 'running'" />
+                                <Circle v-else />
                               </TraceIcon>
-                              <TraceTitle>读取表格配置</TraceTitle>
-                            </TraceLine>
-                            <TraceLine>
-                              <TraceIcon>
-                                <CircleCheck />
-                              </TraceIcon>
-                              <TraceTitle>启用虚拟滚动</TraceTitle>
-                            </TraceLine>
-                            <TraceLine status="running">
-                              <TraceIcon>
-                                <CircleDot />
-                              </TraceIcon>
-                              <TraceTitle>补加载骨架屏</TraceTitle>
-                            </TraceLine>
-                            <TraceLine status="pending">
-                              <TraceIcon>
-                                <Circle />
-                              </TraceIcon>
-                              <TraceTitle>运行类型检查</TraceTitle>
+                              <TraceTitle>{{ step }}</TraceTitle>
                             </TraceLine>
                           </Trace>
                         </TraceCollapsibleContent>
@@ -535,6 +608,7 @@ onBeforeUnmount(() => {
                     </Trace>
 
                     <Bubble
+                      v-if="message.role === 'user' || show(5)"
                       :align="message.role === 'user' ? 'end' : 'start'"
                       :variant="message.role === 'user' ? 'muted' : 'ghost'"
                     >
@@ -557,7 +631,7 @@ onBeforeUnmount(() => {
                     </Bubble>
 
                     <template v-if="message.role === 'assistant' && message.id === 'm-2'">
-                      <Trace class="mb-2">
+                      <Trace v-if="show(6)" class="mb-2">
                         <TraceCollapsible :unmount-on-hide="false">
                           <TraceCollapsibleTrigger>
                             <TraceLine>
@@ -580,7 +654,7 @@ onBeforeUnmount(() => {
                         </TraceCollapsible>
                       </Trace>
 
-                      <Trace class="mb-2">
+                      <Trace v-if="show(7)" class="mb-2">
                         <TraceLine status="pending">
                           <TraceIcon><Clock /></TraceIcon>
                           <TraceTitle>队列：生成迁移脚本</TraceTitle>
@@ -591,7 +665,7 @@ onBeforeUnmount(() => {
                         </TraceLine>
                       </Trace>
 
-                      <Trace class="mb-2">
+                      <Trace v-if="show(8)" class="mb-2">
                         <TraceCollapsible :unmount-on-hide="false">
                           <TraceCollapsibleTrigger>
                             <TraceLine>
@@ -609,7 +683,7 @@ onBeforeUnmount(() => {
                         </TraceCollapsible>
                       </Trace>
 
-                      <Trace class="mb-2">
+                      <Trace v-if="show(9)" class="mb-2">
                         <TraceCollapsible :unmount-on-hide="false">
                           <TraceCollapsibleTrigger>
                             <TraceLine>
@@ -643,7 +717,7 @@ onBeforeUnmount(() => {
                         </TraceCollapsible>
                       </Trace>
 
-                      <Trace class="mb-2">
+                      <Trace v-if="show(10)" class="mb-2">
                         <TraceCollapsible :unmount-on-hide="false">
                           <TraceCollapsibleTrigger>
                             <TraceLine status="error">
@@ -659,7 +733,7 @@ onBeforeUnmount(() => {
                         </TraceCollapsible>
                       </Trace>
 
-                      <Trace class="mb-2">
+                      <Trace v-if="show(11)" class="mb-2">
                         <TraceCollapsible :unmount-on-hide="false">
                           <TraceCollapsibleTrigger>
                             <TraceLine>
@@ -677,7 +751,7 @@ onBeforeUnmount(() => {
                         </TraceCollapsible>
                       </Trace>
 
-                      <Trace class="mb-2">
+                      <Trace v-if="show(12)" class="mb-2">
                         <TraceCollapsible :unmount-on-hide="false">
                           <TraceCollapsibleTrigger>
                             <TraceLine>
@@ -710,7 +784,7 @@ onBeforeUnmount(() => {
                         </TraceCollapsible>
                       </Trace>
 
-                      <Trace class="mb-2">
+                      <Trace v-if="show(13)" class="mb-2">
                         <TraceLine>
                           <TraceIcon><Bookmark /></TraceIcon>
                           <TraceTitle>已保存检查点：表格虚拟滚动</TraceTitle>
@@ -721,7 +795,7 @@ onBeforeUnmount(() => {
                         </TraceLine>
                       </Trace>
 
-                      <Item variant="outline" size="sm" class="mt-2">
+                      <Item v-if="show(14)" variant="outline" size="sm" class="mt-2">
                         <ItemMedia variant="icon">
                           <ShieldCheck />
                         </ItemMedia>
@@ -746,7 +820,7 @@ onBeforeUnmount(() => {
                         </ItemActions>
                       </Item>
 
-                      <Trace v-if="confirmation === 'approved'" class="mt-2">
+                      <Trace v-if="confirmation === 'approved' && show(15)" class="mt-2">
                         <TraceLine>
                           <TraceIcon>
                             <Pencil />
