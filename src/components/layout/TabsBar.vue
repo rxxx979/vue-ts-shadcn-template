@@ -134,7 +134,7 @@ watch(
           :data-active="tab.path === route.path"
           :draggable="true"
           :class="[
-            'group text-muted-foreground hover:bg-muted hover:text-foreground relative data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:shadow-sm data-[active=true]:border-primary border-border/70 border flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-md px-3 text-xs font-medium transition-colors select-none',
+            'group text-muted-foreground hover:bg-muted hover:text-foreground relative data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:shadow-sm data-[active=true]:border-primary data-[active=true]:hover:bg-primary/90 border-border/70 border flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-md px-3 text-xs font-medium transition-colors select-none',
             dragging === tab.path ? 'scale-95 cursor-grabbing opacity-40' : '',
           ]"
           @click="activate(tab.path)"
@@ -148,7 +148,7 @@ watch(
           <span
             :class="[
               'max-w-44 truncate transition-transform duration-150',
-              tab.affix ? '' : 'group-hover:-translate-x-2.5',
+              tab.affix ? '' : 'group-hover:-translate-x-2',
             ]"
           >
             {{ tab.title }}
@@ -156,7 +156,7 @@ watch(
           <button
             v-if="!tab.affix"
             type="button"
-            class="hover:bg-primary-foreground/20 group-data-[active=false]:hover:bg-foreground/10 absolute top-1/2 right-0.5 flex size-4 -translate-y-1/2 items-center justify-center rounded-sm opacity-0 transition-opacity group-hover:opacity-100"
+            class="hover:bg-primary-foreground/20 group-data-[active=false]:hover:bg-foreground/10 absolute top-1/2 right-1 flex size-4 -translate-y-1/2 translate-x-1 items-center justify-center rounded-sm opacity-0 transition-[opacity,transform] group-hover:translate-x-0 group-hover:opacity-100"
             :aria-label="`关闭 ${tab.title}`"
             @click.stop="close(tab.path)"
           >
