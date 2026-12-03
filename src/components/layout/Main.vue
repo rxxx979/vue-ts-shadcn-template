@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, h, nextTick, ref, watch } from "vue";
 import { RouterView, useRoute } from "vue-router";
 
 import ErrorBoundary from "@/components/ErrorBoundary.vue";
@@ -7,13 +7,15 @@ import PageError from "@/components/layout/PageError.vue";
 import PageFallback from "@/components/layout/PageFallback.vue";
 import { useRouteLoading } from "@/composables/use-route-loading";
 import { useScrollRestoration } from "@/composables/use-scroll-restoration";
-import { routes } from "@/router/routes";
+import { getTabView, tabCacheName } from "@/lib/tab-cache";
 import { useLayoutStore } from "@/stores/layout";
+import { useTabsStore } from "@/stores/tabs";
 import { useThemeStore } from "@/stores/theme";
 
 const route = useRoute();
 const layout = useLayoutStore();
 const theme = useThemeStore();
+const tabs = useTabsStore();
 const scrollRef = ref<HTMLElement | null>(null);
 const routeLoading = useRouteLoading();
 
@@ -25,18 +27,40 @@ useScrollRestoration(scrollRef);
 const transitionName = computed<string>(() => `page-${theme.pageTransition}`);
 
 /**
- * 需要缓存的页面组件名（取自路由 meta.keepAlive）
+ * 当前打开标签对应的缓存组件名
  */
-const keepAliveNames = computed<string[]>(() => {
-  const names: string[] = [];
-  for (const item of routes) {
-    for (const child of item.children ?? []) {
-      if (child.meta?.keepAlive !== true) continue;
-      if (typeof child.name === "string") names.push(child.name);
-    }
-  }
-  return names;
-});
+const keepAliveNames = computed<string[]>(() => tabs.tabs.map((tab) => tabCacheName(tab.path)));
+
+/**
+ * 刷新时临时排除目标标签，确保旧缓存被清理
+ */
+const includeNames = computed<string[]>(() =>
+  tabs.refreshingPath === null
+    ? keepAliveNames.value
+    : keepAliveNames.value.filter((name) => name !== tabCacheName(tabs.refreshingPath ?? "")),
+);
+
+/**
+ * 页面缓存 key：路径 + 刷新版本
+ */
+const viewKey = computed<string>(() => `${route.fullPath}#${String(tabs.versionOf(route.fullPath))}`);
+
+watch(
+  () => route.fullPath,
+  () => {
+    tabs.addTab({ path: route.path, meta: { title: route.meta.title, tab: route.meta.tab } });
+  },
+  { immediate: true },
+);
+
+watch(
+  () => tabs.refreshingPath,
+  async (path) => {
+    if (path === null) return;
+    await nextTick();
+    tabs.finishRefresh();
+  },
+);
 
 /**
  * 内容区宽度限制
@@ -69,8 +93,11 @@ const pattern = computed<string>(() => layout.pattern);
           <ErrorBoundary :reset-key="route.path">
             <RouterView v-slot="{ Component }">
               <Transition :name="transitionName" mode="out-in">
-                <KeepAlive :include="keepAliveNames">
-                  <component :is="Component" :key="route.path" />
+                <KeepAlive :include="includeNames" :max="12">
+                  <component
+                    :is="getTabView(route.fullPath, () => (Component === undefined ? h('div') : h(Component)))"
+                    :key="viewKey"
+                  />
                 </KeepAlive>
               </Transition>
             </RouterView>

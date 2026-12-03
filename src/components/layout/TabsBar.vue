@@ -1,0 +1,181 @@
+<script setup lang="ts">
+import { X } from "@lucide/vue";
+import { computed, nextTick, ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
+
+import { useTabsStore } from "@/stores/tabs";
+
+const route = useRoute();
+const router = useRouter();
+const tabsStore = useTabsStore();
+
+const scroller = ref<HTMLElement | null>(null);
+const dragging = ref<string | null>(null);
+const menu = ref<{ x: number; y: number; path: string } | null>(null);
+
+const tabs = computed(() => tabsStore.tabs);
+
+/**
+ * 激活标签
+ *
+ * @param path - 标签路径
+ */
+const activate = (path: string): void => {
+  tabsStore.setActive(path);
+  if (path !== route.path) void router.push(path);
+};
+
+/**
+ * 关闭标签，并在必要时切换到相邻标签
+ *
+ * @param path - 标签路径
+ */
+const close = (path: string): void => {
+  const wasActive = route.path === path;
+  const next = tabsStore.closeTab(path);
+  if (next !== null && wasActive && next !== route.path) void router.push(next);
+};
+
+/**
+ * 刷新标签对应页面
+ *
+ * @param path - 标签路径
+ */
+const refresh = async (path: string): Promise<void> => {
+  if (path !== route.path) await router.push(path);
+  tabsStore.refresh(path);
+};
+
+/**
+ * 菜单中的刷新：先关闭菜单再刷新
+ *
+ * @param path - 标签路径
+ */
+const refreshFromMenu = (path: string): void => {
+  menu.value = null;
+  void refresh(path);
+};
+
+/**
+ * 关闭其他标签
+ *
+ * @param path - 保留的标签
+ */
+const closeOthers = (path: string): void => {
+  tabsStore.closeOthers(path);
+  if (route.path !== path) void router.push(path);
+};
+
+/**
+ * 关闭全部可关闭标签
+ */
+const closeAll = (): void => {
+  tabsStore.closeAll();
+  const home = tabsStore.tabs.at(0);
+  if (home !== undefined && route.path !== home.path) void router.push(home.path);
+};
+
+/**
+ * 打开右键菜单
+ *
+ * @param event - 鼠标事件
+ * @param path - 标签路径
+ */
+const openMenu = (event: MouseEvent, path: string): void => {
+  event.preventDefault();
+  menu.value = {
+    x: Math.min(event.clientX, globalThis.innerWidth - 176),
+    y: Math.min(event.clientY, globalThis.innerHeight - 160),
+    path,
+  };
+};
+
+/**
+ * 拖拽放下后调整顺序
+ *
+ * @param targetPath - 目标标签路径
+ */
+const onDrop = (targetPath: string): void => {
+  if (dragging.value !== null) tabsStore.moveTab(dragging.value, targetPath);
+  dragging.value = null;
+};
+
+watch(
+  () => route.fullPath,
+  async () => {
+    await nextTick();
+    scroller.value?.querySelector<HTMLElement>('[data-tab][data-active="true"]')?.scrollIntoView({
+      block: "nearest",
+      inline: "nearest",
+    });
+  },
+);
+</script>
+
+<template>
+  <div class="bg-background/80 flex shrink-0 items-center gap-1 border-b px-2 py-1.5">
+    <div ref="scroller" class="no-scrollbar flex flex-1 items-center gap-1 overflow-x-auto">
+      <div
+        v-for="tab in tabs"
+        :key="tab.path"
+        data-tab
+        :data-active="tab.path === route.path"
+        :draggable="true"
+        class="group data-[active=true]:bg-background data-[active=true]:text-foreground data-[active=true]:border-border text-muted-foreground hover:bg-muted/70 flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-md border border-transparent px-2 text-xs transition-colors select-none"
+        @click="activate(tab.path)"
+        @contextmenu="openMenu($event, tab.path)"
+        @dragstart="dragging = tab.path"
+        @dragover.prevent
+        @drop.prevent="onDrop(tab.path)"
+        @dragend="dragging = null"
+      >
+        <span class="max-w-44 truncate">{{ tab.title }}</span>
+        <button
+          v-if="!tab.affix"
+          type="button"
+          class="hover:bg-muted-foreground/20 flex size-4 items-center justify-center rounded-sm opacity-0 transition-opacity group-hover:opacity-100"
+          :aria-label="`关闭 ${tab.title}`"
+          @click.stop="close(tab.path)"
+        >
+          <X class="size-3" />
+        </button>
+      </div>
+    </div>
+
+    <div v-if="menu !== null" class="fixed inset-0 z-50" @click="menu = null" @contextmenu.prevent="menu = null">
+      <div
+        class="bg-popover text-popover-foreground absolute w-44 rounded-md border p-1 shadow-md"
+        :style="{ left: `${String(menu.x)}px`, top: `${String(menu.y)}px` }"
+        @click.stop
+      >
+        <button
+          type="button"
+          class="hover:bg-accent w-full rounded-sm px-2 py-1.5 text-left text-xs"
+          @click="refreshFromMenu(menu.path)"
+        >
+          刷新当前
+        </button>
+        <button
+          type="button"
+          class="hover:bg-accent w-full rounded-sm px-2 py-1.5 text-left text-xs"
+          @click="
+            closeOthers(menu.path);
+            menu = null;
+          "
+        >
+          关闭其他
+        </button>
+        <button
+          type="button"
+          class="hover:bg-accent w-full rounded-sm px-2 py-1.5 text-left text-xs"
+          @click="
+            closeAll();
+            menu = null;
+          "
+        >
+          关闭全部
+        </button>
+      </div>
+    </div>
+  </div>
+</template>

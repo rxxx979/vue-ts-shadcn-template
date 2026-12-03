@@ -12,6 +12,7 @@ import CommandPalette from "./CommandPalette.vue";
 import Footer from "./Footer.vue";
 import Header from "./Header.vue";
 import Main from "./Main.vue";
+import TabsBar from "./TabsBar.vue";
 
 const layout = useLayoutStore();
 const app = useAppStore();
@@ -57,6 +58,7 @@ const openCommand = (): void => {
       <Aside v-if="layout.side === 'left'" @open-command="openCommand" />
       <SidebarInset :class="['min-h-0 overflow-hidden', insetClass]">
         <Header @open-command="openCommand" />
+        <TabsBar />
         <Main />
         <Footer v-if="app.showFooter" />
       </SidebarInset>
