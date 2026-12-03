@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { RefreshCw, X } from "@lucide/vue";
+import { GripVertical, RefreshCw, X } from "@lucide/vue";
 import { computed, nextTick, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
@@ -134,7 +134,7 @@ watch(
           :data-active="tab.path === route.path"
           :draggable="true"
           :class="[
-            'group text-muted-foreground hover:bg-muted hover:text-foreground data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:shadow-sm flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-md px-2.5 text-xs font-medium transition-colors select-none',
+            'group text-muted-foreground hover:bg-muted hover:text-foreground data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:ring-primary/25 data-[active=true]:ring-offset-background data-[active=true]:shadow-sm data-[active=true]:ring-2 data-[active=true]:ring-offset-1 flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-md px-2.5 text-xs font-medium transition-colors select-none',
             dragging === tab.path ? 'scale-95 cursor-grabbing opacity-40' : '',
           ]"
           @click="activate(tab.path)"
@@ -159,7 +159,12 @@ watch(
       </TransitionGroup>
     </div>
 
-    <div class="flex shrink-0 items-center gap-0.5">
+    <div class="text-muted-foreground/70 hidden shrink-0 items-center gap-1.5 px-3 text-[11px] lg:flex">
+      <GripVertical class="size-3" />
+      拖动标签排序 · 右键更多操作
+    </div>
+
+    <div class="flex shrink-0 items-center gap-0.5 border-l pl-2">
       <span class="text-muted-foreground mr-1 hidden font-mono text-[10px] sm:inline">{{ tabs.length }} 个标签</span>
       <Button variant="ghost" size="icon-sm" aria-label="刷新当前标签" title="刷新当前" @click="refresh(route.path)">
         <RefreshCw />
