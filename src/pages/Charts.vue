@@ -10,10 +10,9 @@ import {
   VisSingleContainer,
   VisStackedBar,
   VisXYContainer,
-  VisAreaSelectors,
+  VisCrosshair,
   VisDonutSelectors,
   VisGroupedBarSelectors,
-  VisLineSelectors,
   VisRadialBarSelectors,
   VisScatterSelectors,
   VisStackedBarSelectors,
@@ -214,6 +213,32 @@ const isScatterPoint = (value: unknown): value is { readonly spend: number; read
   typeof value === "object" && value !== null && "spend" in value && "revenue" in value;
 
 /**
+ * 取出 Unovis 柱状类组件回调里的原始数据
+ *
+ * @param data - 回调数据
+ *
+ * @returns 原始数据点
+ */
+const unwrapDatum = (data: unknown): unknown => {
+  if (Array.isArray(data)) return data[0];
+  if (typeof data === "object" && data !== null && "datum" in data) return data.datum;
+  return data;
+};
+
+/**
+ * 取出 Unovis 环形/径向组件回调里的原始数据
+ *
+ * @param data - 回调数据
+ *
+ * @returns 原始数据点
+ */
+const unwrapSlice = (data: unknown): unknown => {
+  if (Array.isArray(data)) return data[0];
+  if (typeof data === "object" && data !== null && "data" in data) return data.data;
+  return data;
+};
+
+/**
  * 从 tooltip 回调数据中取出首个匹配项
  *
  * @param data - Unovis 传入的数据（单个或数组）
@@ -246,7 +271,7 @@ const tooltipRow = (label: string, value: number): string =>
  * @returns HTML 字符串
  */
 const monthTooltip = (data: unknown): string => {
-  const point = firstOf(data, isMonthPoint);
+  const point = firstOf(unwrapDatum(data), isMonthPoint);
   if (point === null) return "";
   return `<strong>${point.month} 月</strong>${tooltipRow("收入", point.revenue)}${tooltipRow("成本", point.cost)}${tooltipRow("新增用户", point.users)}`;
 };
@@ -259,7 +284,7 @@ const monthTooltip = (data: unknown): string => {
  * @returns HTML 字符串
  */
 const channelTooltip = (data: unknown): string => {
-  const slice = firstOf(data, isChannelSlice);
+  const slice = firstOf(unwrapSlice(data), isChannelSlice);
   if (slice === null) return "";
   return `<strong>${slice.name}</strong>${tooltipRow("数值", slice.value)}`;
 };
@@ -272,10 +297,19 @@ const channelTooltip = (data: unknown): string => {
  * @returns HTML 字符串
  */
 const scatterTooltip = (data: unknown): string => {
-  const point = firstOf(data, isScatterPoint);
+  const point = firstOf(unwrapDatum(data), isScatterPoint);
   if (point === null) return "";
   return `${tooltipRow("投入", point.spend)}${tooltipRow("收入", point.revenue)}`;
 };
+
+/**
+ * 折线/面积图的 crosshair tooltip
+ *
+ * @param point - 最近的数据点
+ *
+ * @returns HTML 字符串
+ */
+const monthCrosshair = (point: MonthPoint): string => monthTooltip(point);
 
 /**
  * 月份刻度格式化
@@ -325,7 +359,7 @@ const palette = computed<string[]>(() => {
         <p class="text-muted-foreground mb-3 text-xs">多序列趋势，坐标轴自动刻度</p>
         <VisXYContainer :data="months" :height="240">
           <VisLine :x="xMonth" :y="[yRevenue, yCost]" :color="palette.slice(0, 2)" :duration="700" />
-          <ChartTooltip :triggers="{ [VisLineSelectors.line]: monthTooltip }" />
+          <VisCrosshair :x="xMonth" :template="monthCrosshair" />
           <VisAxis type="x" :x="xMonth" :tick-format="formatMonth" :grid="false" />
           <VisAxis type="y" />
         </VisXYContainer>
@@ -336,7 +370,7 @@ const palette = computed<string[]>(() => {
         <p class="text-muted-foreground mb-3 text-xs">单序列填充面积</p>
         <VisXYContainer :data="months" :height="240">
           <VisArea :x="xMonth" :y="yRevenue" :color="palette[0]" :opacity="0.2" :duration="700" />
-          <ChartTooltip :triggers="{ [VisAreaSelectors.area]: monthTooltip }" />
+          <VisCrosshair :x="xMonth" :template="monthCrosshair" />
           <VisLine :x="xMonth" :y="yRevenue" :color="palette[0]" :line-width="2" />
           <VisAxis type="x" :x="xMonth" :tick-format="formatMonth" :grid="false" />
           <VisAxis type="y" />
@@ -407,9 +441,7 @@ const palette = computed<string[]>(() => {
         <VisXYContainer :data="months" :height="240">
           <VisGroupedBar :x="xMonth" :y="[yRevenue]" :color="palette[1]" :rounded="true" :duration="700" />
           <VisLine :x="xMonth" :y="yCost" :color="palette[0]" :line-width="2" :duration="700" />
-          <VisTooltip
-            :triggers="{ [VisGroupedBarSelectors.bar]: monthTooltip, [VisLineSelectors.line]: monthTooltip }"
-          />
+          <VisCrosshair :x="xMonth" :template="monthCrosshair" />
           <VisAxis type="x" :x="xMonth" :tick-format="formatMonth" :grid="false" />
           <VisAxis type="y" />
         </VisXYContainer>

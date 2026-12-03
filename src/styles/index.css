@@ -332,7 +332,8 @@ html[data-motion="reduced"] *::after {
 }
 
 /* Unovis tooltip：跟随主题的浮层样式 */
-[data-chart-tooltip="true"] {
+[data-chart-tooltip="true"],
+[class*="unovis"][class*="tooltip"] {
   background-color: var(--popover) !important;
   color: var(--popover-foreground) !important;
   border: 1px solid var(--border) !important;
