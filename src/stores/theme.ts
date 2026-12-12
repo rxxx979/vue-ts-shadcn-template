@@ -16,6 +16,7 @@ import type {
   MotionEasing,
   PageTransition,
   ThemeConfig,
+  ThemeDensity,
   ThemeFont,
   ThemeMode,
   ThemeMotion,
@@ -76,6 +77,7 @@ export const useThemeStore = defineStore(
     const font = ref<ThemeFont>(stored.font);
     const fontSize = ref<number>(stored.fontSize);
     const motion = ref<ThemeMotion>(stored.motion);
+    const density = ref<ThemeDensity>(stored.density);
     const pageTransition = ref<PageTransition>(stored.pageTransition);
     const motionDuration = ref<number>(stored.motionDuration);
     const motionEasing = ref<MotionEasing>(stored.motionEasing);
@@ -97,6 +99,7 @@ export const useThemeStore = defineStore(
       font: font.value,
       fontSize: fontSize.value,
       motion: motion.value,
+      density: density.value,
       pageTransition: pageTransition.value,
       motionDuration: motionDuration.value,
       motionEasing: motionEasing.value,
@@ -118,6 +121,7 @@ export const useThemeStore = defineStore(
       font.value = config.font;
       fontSize.value = config.fontSize;
       motion.value = config.motion;
+      density.value = config.density;
       pageTransition.value = config.pageTransition;
       motionDuration.value = config.motionDuration;
       motionEasing.value = config.motionEasing;
@@ -222,6 +226,15 @@ export const useThemeStore = defineStore(
     };
 
     /**
+     * 设置界面密度
+     *
+     * @param next - 密度
+     */
+    const setDensity = (next: ThemeDensity): void => {
+      density.value = next;
+    };
+
+    /**
      * 设置页面入场方式
      *
      * @param next - 入场方式
@@ -301,10 +314,12 @@ export const useThemeStore = defineStore(
       font,
       fontSize,
       motion,
+      density,
       pageTransition,
       motionDuration,
       motionEasing,
       panelOpen,
+      snapshot,
       setMode,
       setPreset,
       setPrimary,
@@ -315,6 +330,7 @@ export const useThemeStore = defineStore(
       setFont,
       setFontSize,
       setMotion,
+      setDensity,
       setPageTransition,
       setMotionDuration,
       setMotionEasing,
@@ -339,6 +355,7 @@ export const useThemeStore = defineStore(
         "font",
         "fontSize",
         "motion",
+        "density",
         "pageTransition",
         "motionDuration",
         "motionEasing",

@@ -33,7 +33,7 @@ const sidebarOpen = computed<boolean>({
  */
 const shellStyle = computed<Record<string, string>>(() => ({
   "--sidebar-width": `${layout.width}rem`,
-  "--header-height": "calc(var(--spacing) * 12)",
+  "--header-height": layout.headerHeight === "compact" ? "calc(var(--spacing) * 10)" : "calc(var(--spacing) * 12)",
   "--footer-height": app.showFooter ? "calc(var(--spacing) * 8)" : "0px",
 }));
 

@@ -25,6 +25,16 @@ export type SidebarCollapsible = "icon" | "offcanvas";
 export type ContentWidth = "fluid" | "boxed";
 
 /**
+ * 顶栏高度
+ */
+export type HeaderHeight = "compact" | "standard";
+
+/**
+ * 内容区内边距档位
+ */
+export type ContentPadding = "none" | "normal" | "wide";
+
+/**
  * 顶栏材质
  */
 export type HeaderStyle = "glass" | "solid";
@@ -63,6 +73,14 @@ export interface LayoutConfig {
    */
   readonly contentWidth: ContentWidth;
   /**
+   * 顶栏高度
+   */
+  readonly headerHeight: HeaderHeight;
+  /**
+   * 内容区内边距档位
+   */
+  readonly contentPadding: ContentPadding;
+  /**
    * 顶栏材质
    */
   readonly headerStyle: HeaderStyle;
@@ -83,11 +101,6 @@ const STORAGE_KEY = "layout";
 const STORAGE_VERSION = 4;
 
 /**
- * 旧版本默认宽度，迁移时自动收窄到当前默认值
- */
-const LEGACY_DEFAULT_WIDTH = 18;
-
-/**
  * 默认布局：左侧、内嵌变体、图标折叠、16rem、展开
  */
 export const DEFAULT_LAYOUT: LayoutConfig = {
@@ -97,6 +110,8 @@ export const DEFAULT_LAYOUT: LayoutConfig = {
   width: 16,
   open: true,
   contentWidth: "fluid",
+  headerHeight: "standard",
+  contentPadding: "normal",
   headerStyle: "glass",
   pattern: "none",
 };
@@ -141,6 +156,11 @@ export const normalizeLayout = (value: unknown): LayoutConfig => {
     width: typeof data.width === "number" ? clamp(data.width, 14, 22) : DEFAULT_LAYOUT.width,
     open: typeof data.open === "boolean" ? data.open : DEFAULT_LAYOUT.open,
     contentWidth: data.contentWidth === "boxed" ? "boxed" : DEFAULT_LAYOUT.contentWidth,
+    headerHeight: data.headerHeight === "compact" ? "compact" : DEFAULT_LAYOUT.headerHeight,
+    contentPadding:
+      data.contentPadding === "none" || data.contentPadding === "wide"
+        ? data.contentPadding
+        : DEFAULT_LAYOUT.contentPadding,
     headerStyle: data.headerStyle === "solid" ? "solid" : DEFAULT_LAYOUT.headerStyle,
     pattern: data.pattern === "dots" || data.pattern === "grid" ? data.pattern : DEFAULT_LAYOUT.pattern,
   };
@@ -160,6 +180,8 @@ export const useLayoutStore = defineStore(
     const width = ref<number>(stored.width);
     const open = ref<boolean>(stored.open);
     const contentWidth = ref<ContentWidth>(stored.contentWidth);
+    const headerHeight = ref<HeaderHeight>(stored.headerHeight);
+    const contentPadding = ref<ContentPadding>(stored.contentPadding);
     const headerStyle = ref<HeaderStyle>(stored.headerStyle);
     const pattern = ref<BackgroundPattern>(stored.pattern);
 
@@ -175,6 +197,8 @@ export const useLayoutStore = defineStore(
       width: width.value,
       open: open.value,
       contentWidth: contentWidth.value,
+      headerHeight: headerHeight.value,
+      contentPadding: contentPadding.value,
       headerStyle: headerStyle.value,
       pattern: pattern.value,
     });
@@ -191,6 +215,8 @@ export const useLayoutStore = defineStore(
       width.value = config.width;
       open.value = config.open;
       contentWidth.value = config.contentWidth;
+      headerHeight.value = config.headerHeight;
+      contentPadding.value = config.contentPadding;
       headerStyle.value = config.headerStyle;
       pattern.value = config.pattern;
     };
@@ -256,6 +282,24 @@ export const useLayoutStore = defineStore(
     };
 
     /**
+     * 设置顶栏高度
+     *
+     * @param next - 高度档位
+     */
+    const setHeaderHeight = (next: HeaderHeight): void => {
+      headerHeight.value = next;
+    };
+
+    /**
+     * 设置内容区内边距档位
+     *
+     * @param next - 内边距档位
+     */
+    const setContentPadding = (next: ContentPadding): void => {
+      contentPadding.value = next;
+    };
+
+    /**
      * 设置顶栏材质
      *
      * @param next - 顶栏材质
@@ -296,14 +340,19 @@ export const useLayoutStore = defineStore(
       width,
       open,
       contentWidth,
+      headerHeight,
+      contentPadding,
       headerStyle,
       pattern,
+      snapshot,
       setSide,
       setVariant,
       setCollapsible,
       setWidth,
       setOpen,
       setContentWidth,
+      setHeaderHeight,
+      setContentPadding,
       setHeaderStyle,
       setPattern,
       importConfig,
@@ -314,23 +363,19 @@ export const useLayoutStore = defineStore(
     persist: {
       key: STORAGE_KEY,
       storage: localStorage,
-      pick: ["side", "variant", "collapsible", "width", "open", "contentWidth", "headerStyle", "pattern"],
+      pick: [
+        "side",
+        "variant",
+        "collapsible",
+        "width",
+        "open",
+        "contentWidth",
+        "headerHeight",
+        "contentPadding",
+        "headerStyle",
+        "pattern",
+      ],
       serializer: createSerializer(STORAGE_VERSION, (value) => ({ ...normalizeLayout(value) })),
     },
   },
 );
-
-/**
- * 迁移旧版宽度默认值 18rem 到当前 16rem
- *
- * 只影响仍沿用旧默认值的用户，手动调过的其它宽度保留。
- *
- * @param raw - 持久化中的布局配置
- *
- * @returns 迁移后的配置
- */
-export const migrateLayoutWidth = (raw: unknown): LayoutConfig => {
-  const config = normalizeLayout(raw);
-  if (config.width === LEGACY_DEFAULT_WIDTH) return { ...config, width: DEFAULT_LAYOUT.width };
-  return config;
-};

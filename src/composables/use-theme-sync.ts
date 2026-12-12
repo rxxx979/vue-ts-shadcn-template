@@ -1,11 +1,11 @@
-import { usePreferredDark } from "@vueuse/core";
+import { usePreferredContrast, usePreferredDark, usePreferredReducedMotion } from "@vueuse/core";
 import { computed, onScopeDispose, watch, watchEffect } from "vue";
 
 import { applyTheme } from "@/lib/theme";
 import { useAppStore } from "@/stores/app";
 import { useThemeStore } from "@/stores/theme";
 
-import type { ThemeConfig } from "@/lib/theme";
+import type { ThemeConfig, ThemeMotion } from "@/lib/theme";
 
 /**
  * 主题同步：把配置写到 `<html>`，并处理系统偏好、文档标题与快捷键
@@ -17,6 +17,8 @@ export const useThemeSync = (): void => {
   const app = useAppStore();
 
   const systemDark = usePreferredDark();
+  const systemReducedMotion = usePreferredReducedMotion();
+  const preferredContrast = usePreferredContrast();
 
   /**
    * 显式模式优先；仅 system 模式才采用系统偏好
@@ -24,31 +26,30 @@ export const useThemeSync = (): void => {
   const dark = computed(() => theme.mode === "dark" || (theme.mode === "system" && systemDark.value));
 
   /**
-   * 当前主题配置
+   * 当前主题配置；直接复用 store 的 snapshot，避免重复维护字段列表
    */
-  const config = computed<ThemeConfig>(() => ({
-    mode: theme.mode,
-    preset: theme.preset,
-    primary: theme.primary,
-    surface: theme.surface,
-    accent: theme.accent,
-    radius: theme.radius,
-    border: theme.border,
-    font: theme.font,
-    fontSize: theme.fontSize,
-    motion: theme.motion,
-    pageTransition: theme.pageTransition,
-    motionDuration: theme.motionDuration,
-    motionEasing: theme.motionEasing,
-  }));
+  const config = computed<ThemeConfig>(() => theme.snapshot());
+
+  /**
+   * Auto 档解析为具体动效偏好
+   */
+  const resolvedMotion = computed<ThemeMotion>(() => {
+    if (theme.motion !== "auto") return theme.motion;
+    return systemReducedMotion.value === "reduce" ? "reduced" : "full";
+  });
 
   watch(
-    [config, dark],
+    [config, dark, resolvedMotion],
     () => {
-      applyTheme(config.value, dark.value);
+      applyTheme(config.value, dark.value, resolvedMotion.value);
     },
-    { immediate: true, deep: true },
+    { immediate: true },
   );
+
+  // 系统高对比度偏好：只响应不持久化，CSS 按 data-contrast 增强对比
+  watchEffect(() => {
+    document.documentElement.dataset.contrast = preferredContrast.value;
+  });
 
   watchEffect(() => {
     document.title = app.appName;

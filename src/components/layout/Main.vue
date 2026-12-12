@@ -77,6 +77,15 @@ const widthClass = computed<string>(() =>
  * 背景纹理
  */
 const pattern = computed<string>(() => layout.pattern);
+
+/**
+ * 内容区内边距档位
+ */
+const paddingClass = computed<string>(() => {
+  if (layout.contentPadding === "none") return "px-0 pt-0";
+  if (layout.contentPadding === "wide") return "px-6 pt-5 sm:px-10 xl:px-16";
+  return "px-4 pt-3 sm:px-5 xl:px-6";
+});
 </script>
 
 <template>
@@ -92,7 +101,7 @@ const pattern = computed<string>(() => layout.pattern);
       :data-pattern="pattern"
       class="no-scrollbar relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain"
     >
-      <div class="flex min-h-0 flex-1 flex-col gap-6 px-4 pt-3 sm:px-5 xl:px-6">
+      <div :class="['flex min-h-0 flex-1 flex-col gap-6', paddingClass]">
         <div :class="['flex min-h-0 flex-1 flex-col gap-6', widthClass]">
           <ErrorBoundary :reset-key="route.path">
             <RouterView v-slot="{ Component }">

@@ -41,7 +41,13 @@
           if (typeof data.radius === "number") root.style.setProperty("--radius", data.radius + "rem");
           if (typeof data.border === "number") root.style.setProperty("--border-strength", String(data.border));
           if (typeof data.fontSize === "number") root.style.fontSize = data.fontSize + "px";
-          root.dataset.motion = data.motion === "reduced" ? "reduced" : "full";
+          root.dataset.motion = "full";
+          if (data.motion === "reduced") {
+            root.dataset.motion = "reduced";
+          } else if (data.motion === "auto" && matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            root.dataset.motion = "reduced";
+          }
+          root.dataset.density = data.density === "compact" ? "compact" : "comfortable";
           root.dataset.pageTransition = data.pageTransition || "slide";
           if (typeof data.motionDuration === "number") {
             root.style.setProperty("--motion-duration", data.motionDuration + "ms");

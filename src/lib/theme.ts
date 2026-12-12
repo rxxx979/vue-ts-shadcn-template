@@ -25,9 +25,14 @@ export type ThemePresetId = "neutral" | "blue" | "indigo" | "violet" | "emerald"
 export type ThemeFont = "geist" | "sans" | "serif" | "mono";
 
 /**
- * 动效偏好；`reduced` 时全局关闭动画与过渡
+ * 动效偏好；`reduced` 时全局关闭动画与过渡，`auto` 跟随系统偏好
  */
-export type ThemeMotion = "full" | "reduced";
+export type ThemeMotion = "full" | "reduced" | "auto";
+
+/**
+ * 界面密度；`compact` 收紧全局间距刻度
+ */
+export type ThemeDensity = "comfortable" | "compact";
 
 /**
  * 页面入场方式
@@ -102,6 +107,10 @@ export interface ThemeConfig {
    * 动效偏好
    */
   readonly motion: ThemeMotion;
+  /**
+   * 界面密度：舒适或紧凑（收紧间距刻度）
+   */
+  readonly density: ThemeDensity;
   /**
    * 页面入场方式
    */
@@ -270,6 +279,7 @@ export const DEFAULT_CONFIG: ThemeConfig = {
   font: "geist",
   fontSize: 16,
   motion: "full",
+  density: "comfortable",
   pageTransition: "slide",
   motionDuration: 200,
   motionEasing: "ease-out",
@@ -411,7 +421,17 @@ export const isThemeFont = (value: unknown): value is ThemeFont =>
  *
  * @returns 类型收窄结果
  */
-export const isThemeMotion = (value: unknown): value is ThemeMotion => value === "full" || value === "reduced";
+export const isThemeMotion = (value: unknown): value is ThemeMotion =>
+  value === "full" || value === "reduced" || value === "auto";
+
+/**
+ * 判断是否为合法密度
+ *
+ * @param value - 待判断值
+ *
+ * @returns 类型收窄结果
+ */
+export const isThemeDensity = (value: unknown): value is ThemeDensity => value === "comfortable" || value === "compact";
 
 /**
  * 解析色相 + 强度，非法值返回 null
@@ -463,6 +483,7 @@ export const normalizeConfig = (value: unknown): ThemeConfig => {
     font: isThemeFont(data.font) ? data.font : DEFAULT_CONFIG.font,
     fontSize: typeof data.fontSize === "number" ? clamp(data.fontSize, 14, 17) : DEFAULT_CONFIG.fontSize,
     motion: isThemeMotion(data.motion) ? data.motion : DEFAULT_CONFIG.motion,
+    density: isThemeDensity(data.density) ? data.density : DEFAULT_CONFIG.density,
     pageTransition:
       data.pageTransition === "fade"
       || data.pageTransition === "scale"
@@ -529,8 +550,9 @@ const applyPrimary = (root: HTMLElement, primary: ThemeTint | null, dark: boolea
  *
  * @param config - 主题配置
  * @param dark - 解析后的明暗结果
+ * @param motion - 解析后的动效偏好；`auto` 由调用方解析为 `full` 或 `reduced`
  */
-export const applyTheme = (config: ThemeConfig, dark: boolean): void => {
+export const applyTheme = (config: ThemeConfig, dark: boolean, motion: ThemeMotion = config.motion): void => {
   const root = document.documentElement;
 
   root.classList.toggle("dark", dark);
@@ -548,7 +570,8 @@ export const applyTheme = (config: ThemeConfig, dark: boolean): void => {
     FONT_OPTIONS.find((font) => font.id === config.font)?.stack ?? FONT_OPTIONS[0].stack,
   );
   root.style.fontSize = `${config.fontSize}px`;
-  root.dataset.motion = config.motion;
+  root.dataset.motion = motion;
+  root.dataset.density = config.density;
   root.dataset.pageTransition = config.pageTransition;
   root.style.setProperty("--motion-duration", `${config.motionDuration}ms`);
   root.style.setProperty("--motion-ease", getEasingValue(config.motionEasing));

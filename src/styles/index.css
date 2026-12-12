@@ -289,7 +289,7 @@
   transition: none;
 }
 
-/* 用户主动开启「减少动效」时，全局关闭动画与过渡 */
+/* 用户开启「减少动效」或 auto 档解析为 reduce 时，全局关闭动画与过渡 */
 html[data-motion="reduced"] *,
 html[data-motion="reduced"] *::before,
 html[data-motion="reduced"] *::after {
@@ -297,6 +297,23 @@ html[data-motion="reduced"] *::after {
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
   scroll-behavior: auto !important;
+}
+
+/* 紧凑密度：收紧 Tailwind 间距刻度（默认 0.25rem），整体布局随之变密 */
+html[data-density="compact"] {
+  --spacing: 0.2rem;
+}
+
+/* 系统偏好高对比度：加强边框与正文对比；--border-strength 由主题内联写入，需 !important 覆盖 */
+html[data-contrast="more"] {
+  --foreground: oklch(0 0 0);
+  --muted-foreground: oklch(0.42 0 0);
+  --border-strength: 1 !important;
+}
+
+html.dark[data-contrast="more"] {
+  --foreground: oklch(1 0 0);
+  --muted-foreground: oklch(0.85 0 0);
 }
 
 /* 侧边栏的展开/收起沿用同一套动效时长与缓动 */

@@ -231,6 +231,7 @@ export const useAppStore = defineStore(
       setShowTabs,
       showFooter,
       showSidebarFooter,
+      snapshot,
       setAppName,
       setAppTagline,
       setShowBreadcrumb,
