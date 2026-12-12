@@ -21,7 +21,7 @@ const panelOpen = computed<boolean>({
 
 <template>
   <Sheet v-model:open="panelOpen">
-    <SheetContent side="right" class="w-full sm:max-w-md">
+    <SheetContent side="right" class="w-full sm:max-w-xl">
       <SheetHeader>
         <SheetTitle>外观与布局</SheetTitle>
         <SheetDescription>

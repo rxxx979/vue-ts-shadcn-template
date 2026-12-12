@@ -1,15 +1,16 @@
 <script setup lang="ts">
+import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 
-const { name, hue, strength } = defineProps<{
+const { name, color, strength } = defineProps<{
   /**
-   * 控件名称，用于无障碍标签
+   * 控件名称，用于标签与无障碍
    */
   name: string;
   /**
-   * 当前色相（0–360）
+   * 当前色块的 hex 值（颜色选择器输入）
    */
-  hue: number;
+  color: string;
   /**
    * 当前强度（0–1）
    */
@@ -17,9 +18,18 @@ const { name, hue, strength } = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  "update:hue": [value: number];
+  "update:color": [value: string];
   "update:strength": [value: number];
 }>();
+
+/**
+ * 颜色选择器变化：取新的 hex
+ *
+ * @param event - Input 事件
+ */
+const onPick = (event: Event): void => {
+  emit("update:color", (event.target as HTMLInputElement).value);
+};
 
 /**
  * 取滑块的首个数值
@@ -33,24 +43,20 @@ const first = (value: number[] | undefined): number => value?.[0] ?? 0;
 
 <template>
   <div class="space-y-3">
-    <div class="space-y-1.5">
-      <div class="text-muted-foreground flex items-center justify-between text-xs">
-        <span>{{ name }}色相</span>
-        <span class="tabular-nums">{{ Math.round(hue) }}°</span>
-      </div>
-      <Slider
-        :model-value="[hue]"
-        :min="0"
-        :max="360"
-        :step="1"
-        class="[&_[data-slot=slider-range]]:bg-transparent [&_[data-slot=slider-track]]:bg-[linear-gradient(to_right,oklch(0.65_0.18_0),oklch(0.65_0.18_60),oklch(0.65_0.18_120),oklch(0.65_0.18_180),oklch(0.65_0.18_240),oklch(0.65_0.18_300),oklch(0.65_0.18_360))]"
-        :aria-label="`${name}色相`"
-        @update:model-value="(value) => emit('update:hue', first(value))"
+    <div class="flex items-center justify-between">
+      <Label :for="`tint-${name}`" class="text-muted-foreground text-xs">{{ name }}</Label>
+      <input
+        :id="`tint-${name}`"
+        type="color"
+        :value="color"
+        :aria-label="`${name}颜色`"
+        class="border-input size-7 cursor-pointer rounded-md border bg-transparent p-0.5 [&::-webkit-color-swatch]:rounded-[3px] [&::-webkit-color-swatch]:border-none [&::-webkit-color-swatch-wrapper]:p-0"
+        @input="onPick"
       />
     </div>
     <div class="space-y-1.5">
       <div class="text-muted-foreground flex items-center justify-between text-xs">
-        <span>{{ name }}强度</span>
+        <span>强度</span>
         <span class="tabular-nums">{{ Math.round(strength * 100) }}%</span>
       </div>
       <Slider
