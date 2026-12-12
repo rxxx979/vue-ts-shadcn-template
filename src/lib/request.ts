@@ -1,293 +1,162 @@
+import type { KyInstance } from "ky";
+
+import ky from "ky";
+
 import { API_BASE_URI } from "@/lib/env";
 
 /**
- * HTTP 请求封装
- *
- * - 自动拼接 `VITE_API_BASE_URI`
- * - 统一 query 序列化、JSON body 与请求头
- * - 解包常见的 `{ code, data, message }` 响应
- * - HTTP 错误与业务错误统一抛出 {@link ApiError}
+ * 全局请求客户端，url 为不以 / 开头的相对路径； 错误抛 ky 原生错误：非 2xx 为 HTTPError（error.response.status 取状态码，error.data 为预解析响应体）
  */
+export const client: KyInstance = ky.create({
+  // 补齐尾斜杠：否则 "users" 这类相对 url 会替换掉基础路径的最后一段
+  baseUrl: API_BASE_URI.endsWith("/") ? API_BASE_URI : `${API_BASE_URI}/`,
+  timeout: 10_000,
+});
 
 /**
- * 接口统一响应包装
+ * URL 查询参数
  */
-export interface Result<T = unknown> {
+type QueryParams = Readonly<Record<string, string | number | boolean>>;
+
+/**
+ * 传输进度；totalBytes 在服务端未返回 Content-Length 时为 0
+ */
+export interface TransferProgress {
   /**
-   * 业务响应码
+   * 百分比，0–1
    */
-  readonly code: number;
+  readonly percent: number;
   /**
-   * 业务数据
+   * 已传输字节数
    */
-  readonly data?: T;
+  readonly transferredBytes: number;
   /**
-   * 业务提示信息
+   * 预估总字节数
    */
-  readonly message?: string;
+  readonly totalBytes: number;
 }
 
 /**
- * 分页数据
+ * 下载结果
  */
-export interface PageData<T = unknown> {
+export interface DownloadResult {
+  blob: Blob;
   /**
-   * 总条数
+   * 从 Content-Disposition 解析；服务端未返回时为 undefined
    */
-  readonly total?: number;
-  /**
-   * 每页条数
-   */
-  readonly pageSize?: number;
-  /**
-   * 当前页码
-   */
-  readonly pageNo?: number;
-  /**
-   * 列表项
-   */
-  readonly items: readonly T[];
+  filename: string | undefined;
 }
 
 /**
- * 分页接口响应
- */
-export type PageResult<T = unknown> = Result<PageData<T>>;
-
-/**
- * 单个 query 值：null / undefined 会被忽略
- */
-export type QueryValue = string | number | boolean | null | undefined;
-
-/**
- * Query 参数表，数组会展开为重复 key
- */
-export type QueryParams = Readonly<Record<string, QueryValue | readonly QueryValue[]>>;
-
-/**
- * 请求体：普通对象 / 数组会 JSON 序列化，其余 BodyInit 原样传递
- */
-export type RequestBody = BodyInit | Record<string, unknown> | readonly unknown[] | null;
-
-/**
- * 请求配置
- */
-export interface RequestOptions<T = unknown> extends Omit<RequestInit, "body"> {
-  /**
-   * 查询参数，null / undefined 会被忽略
-   */
-  readonly query?: QueryParams;
-  /**
-   * 请求体；普通对象 / 数组会自动 JSON 序列化
-   */
-  readonly body?: RequestBody;
-  /**
-   * 自定义响应解析
-   *
-   * 不传时按 `Result` 包装解包；传了则完全由调用方接管解析。
-   */
-  readonly parse?: (payload: unknown) => T;
-}
-
-/**
- * ApiError 附带的元信息
- */
-export interface ApiErrorOptions {
-  /**
-   * HTTP 状态码
-   */
-  readonly status?: number;
-  /**
-   * 业务 code
-   */
-  readonly code?: number;
-  /**
-   * 原始响应体或错误详情
-   */
-  readonly details?: unknown;
-}
-
-/**
- * 请求错误：HTTP 非 2xx 或业务 code 非成功时抛出
- */
-export class ApiError extends Error {
-  /**
-   * HTTP 状态码
-   */
-  readonly status?: number;
-  /**
-   * 业务 code
-   */
-  readonly code?: number;
-  /**
-   * 原始响应体或错误详情
-   */
-  readonly details?: unknown;
-
-  /**
-   * @param message - 可展示的错误信息
-   * @param options - HTTP 状态、业务 code 与原始详情
-   */
-  constructor(message: string, options: ApiErrorOptions = {}) {
-    super(message);
-    this.name = "ApiError";
-    this.status = options.status;
-    this.code = options.code;
-    this.details = options.details;
-  }
-}
-
-/**
- * 判断是否为接口包装结构
+ * GET 请求
  *
- * @param value - 已解析的响应体
+ * @param url - 相对路径，不以 / 开头
+ * @param params - URL 查询参数
  *
- * @returns 是否包含数字类型的 code 字段
+ * @returns 解析后的 JSON
  */
-const isResult = <T>(value: unknown): value is Result<T> =>
-  typeof value === "object" && value !== null && "code" in value && typeof value.code === "number";
+export const get = async <T = unknown>(url: string, params?: QueryParams): Promise<T> =>
+  client.get<T>(url, { searchParams: params }).json();
 
 /**
- * 判断是否为成功业务码：兼容 0 与 200 两种约定
+ * POST 请求，body 以 JSON 发送
  *
- * @param code - 业务响应码
- *
- * @returns 是否成功
- */
-const isSuccessCode = (code: number): boolean => code === 0 || code === 200;
-
-/**
- * 从错误响应中提取 message
- *
- * @param value - 错误响应体
- *
- * @returns 可用的错误文案
- */
-const getErrorMessage = (value: unknown): string | undefined => {
-  if (typeof value !== "object" || value === null || !("message" in value)) return undefined;
-  return typeof value.message === "string" ? value.message : undefined;
-};
-
-/**
- * 判断请求体是否需要 JSON 序列化
- *
- * FormData、URLSearchParams、Blob、ArrayBuffer、TypedArray 与 ReadableStream 都应原样交给 fetch。
- *
+ * @param url - 相对路径，不以 / 开头
  * @param body - 请求体
  *
- * @returns 是否需要 JSON 序列化
+ * @returns 解析后的 JSON
  */
-const isJsonBody = (body: unknown): body is Record<string, unknown> | readonly unknown[] => {
-  if (typeof body !== "object" || body === null) return false;
-  if (body instanceof FormData) return false;
-  if (body instanceof URLSearchParams) return false;
-  if (body instanceof Blob) return false;
-  if (body instanceof ArrayBuffer) return false;
-  if (ArrayBuffer.isView(body)) return false;
-  if (body instanceof ReadableStream) return false;
-  return true;
+export const post = async <T = unknown>(url: string, body?: unknown): Promise<T> =>
+  client.post<T>(url, { json: body }).json();
+
+/**
+ * PUT 请求，body 以 JSON 发送
+ *
+ * @param url - 相对路径，不以 / 开头
+ * @param body - 请求体
+ *
+ * @returns 解析后的 JSON
+ */
+export const put = async <T = unknown>(url: string, body?: unknown): Promise<T> =>
+  client.put<T>(url, { json: body }).json();
+
+/**
+ * PATCH 请求，body 以 JSON 发送
+ *
+ * @param url - 相对路径，不以 / 开头
+ * @param body - 请求体
+ *
+ * @returns 解析后的 JSON
+ */
+export const patch = async <T = unknown>(url: string, body?: unknown): Promise<T> =>
+  client.patch<T>(url, { json: body }).json();
+
+/**
+ * DELETE 请求（delete 是保留字，故命名 del）
+ *
+ * @param url - 相对路径，不以 / 开头
+ * @param params - URL 查询参数
+ *
+ * @returns 解析后的 JSON
+ */
+export const del = async <T = unknown>(url: string, params?: QueryParams): Promise<T> =>
+  client.delete<T>(url, { searchParams: params }).json();
+
+/**
+ * 从 Content-Disposition 解析文件名，优先取 RFC 5987 的 filename*（UTF-8 编码）
+ *
+ * @param disposition - 响应头原始值
+ *
+ * @returns 文件名；响应头未携带时为 undefined
+ */
+const filenameFromDisposition = (disposition: string | null): string | undefined => {
+  if (disposition === null) return undefined;
+  const encoded = /filename\*=(?:utf-8'''?)?([^;]+)/i.exec(disposition)?.[1];
+  if (encoded !== undefined) return decodeURIComponent(encoded.trim());
+  return /filename=\s*"?([^";]+)"?/i.exec(disposition)?.[1]?.trim();
 };
 
 /**
- * 拼接查询参数
+ * 单请求文件上传，进度走回调；大文件不受 10s 超时限制，signal 可取消
  *
- * 数组值会展开成多个同名参数，例如 `{ tag: ["a", "b"] }` 会生成 `tag=a&tag=b`。
+ * @param url - 相对路径，不以 / 开头
+ * @param body - FormData 请求体
+ * @param onProgress - 上传进度回调
+ * @param signal - 取消信号
  *
- * @param url - 基础 URL
- * @param query - 查询参数
- *
- * @returns 带查询串的 URL
+ * @returns 解析后的 JSON
  */
-const withQuery = (url: string, query: QueryParams | undefined): string => {
-  if (query === undefined) return url;
-
-  const search = new URLSearchParams();
-
-  for (const [key, value] of Object.entries(query)) {
-    const values = Array.isArray(value) ? value : [value];
-
-    for (const item of values) {
-      if (item !== null && item !== undefined) search.append(key, String(item));
-    }
-  }
-
-  const queryString = search.toString();
-  return queryString.length > 0 ? `${url}${url.includes("?") ? "&" : "?"}${queryString}` : url;
-};
+export const upload = async <T = unknown>(
+  url: string,
+  body: FormData,
+  onProgress?: (progress: TransferProgress) => void,
+  signal?: AbortSignal,
+): Promise<T> => client.post<T>(url, { body, timeout: false, signal, onUploadProgress: onProgress }).json();
 
 /**
- * 解析响应体
+ * 文件下载，进度走回调，await 结果携带文件内容与文件名；不限时，signal 可取消
  *
- * 204 与空响应返回 undefined；JSON content-type 走 JSON.parse，其余按文本返回。
+ * @param url - 相对路径，不以 / 开头
+ * @param params - URL 查询参数
+ * @param onProgress - 下载进度回调
+ * @param signal - 取消信号
  *
- * @param response - Fetch 响应
- *
- * @returns 解析后的未知类型数据
+ * @returns 文件 Blob 与文件名
  */
-const parseResponse = async (response: Response): Promise<unknown> => {
-  if (response.status === 204) return undefined;
-
-  const text = await response.text();
-  if (text.length === 0) return undefined;
-
-  if ((response.headers.get("content-type") ?? "").includes("json")) {
-    return JSON.parse(text) as unknown;
-  }
-
-  return text;
-};
-
-/**
- * 通用请求：自动处理 baseURI、query、JSON body、错误与 Result 包装
- *
- * @example
- *   const projects = await request<Project[]>("/projects", { query: { page: 1 } });
- *
- * @param path - 接口路径；也支持完整 http(s) URL
- * @param options - Fetch 配置与 request 扩展项
- *
- * @returns 解包后的业务数据
- *
- * @throws {ApiError} HTTP 非 2xx 或业务 code 非成功时
- */
-// oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- RequestInit 在 lib.dom 中为可变类型
-export const request = async <T = unknown>(path: string, options: RequestOptions<T> = {}): Promise<T> => {
-  const { query, body, headers, parse, ...init } = options;
-  const url = withQuery(
-    /^https?:\/\//.test(path) ? path : `${API_BASE_URI.replace(/\/$/, "")}/${path.replace(/^\//, "")}`,
-    query,
-  );
-
-  const jsonBody = isJsonBody(body);
-  const finalHeaders = new Headers(headers);
-
-  if (!finalHeaders.has("Accept")) finalHeaders.set("Accept", "application/json");
-  if (jsonBody && !finalHeaders.has("Content-Type")) finalHeaders.set("Content-Type", "application/json");
-
-  const response = await fetch(url, {
-    ...init,
-    headers: finalHeaders,
-    body: jsonBody ? JSON.stringify(body) : body,
+export const download = async (
+  url: string,
+  params?: QueryParams,
+  onProgress?: (progress: TransferProgress) => void,
+  signal?: AbortSignal,
+): Promise<DownloadResult> => {
+  const response = await client.get(url, {
+    searchParams: params,
+    timeout: false,
+    signal,
+    onDownloadProgress: onProgress,
   });
-
-  if (!response.ok) {
-    const details = await parseResponse(response);
-    const message = getErrorMessage(details) ?? `Request failed with status ${response.status}`;
-    throw new ApiError(message, { status: response.status, details });
-  }
-
-  const payload = await parseResponse(response);
-
-  if (parse !== undefined) return parse(payload);
-
-  if (isResult<T>(payload)) {
-    if (!isSuccessCode(payload.code)) {
-      throw new ApiError(payload.message ?? "Request failed", { code: payload.code, details: payload });
-    }
-    if (payload.data !== undefined) return payload.data;
-    throw new ApiError("Response data is invalid", { code: payload.code, details: payload });
-  }
-
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 反序列化结果在运行时没有泛型信息
-  return payload as T;
+  return {
+    blob: await response.blob(),
+    filename: filenameFromDisposition(response.headers.get("content-disposition")),
+  };
 };

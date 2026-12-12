@@ -128,6 +128,7 @@ export default defineConfig({
               "Element",
               "EventTarget",
               "Node",
+              "AbortSignal",
               "Event",
               "StorageEvent",
               "KeyboardEvent",
