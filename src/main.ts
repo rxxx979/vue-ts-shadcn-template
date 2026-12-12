@@ -28,4 +28,6 @@ const handleRouteError = (error: unknown): void => {
 
 router.onError(handleRouteError);
 
-app.use(pinia).use(router).mount("#app");
+app.use(pinia);
+app.use(router);
+app.mount("#app");
