@@ -1,8 +1,8 @@
 import { defineStore } from "pinia";
 import { ref } from "vue";
 
-import { createSerializer } from "@/lib/serializer";
-import { onStorageChange, readStorage, writeStorage } from "@/lib/storage";
+import { persistedStore } from "@/lib/persist";
+import { readStorage, writeStorage } from "@/lib/storage";
 import {
   DEFAULT_ACCENT,
   DEFAULT_CONFIG,
@@ -31,19 +31,6 @@ import type {
 const STORAGE_VERSION = 4;
 
 /**
- * 取出持久化包装里的 state 字段
- *
- * @param value - LocalStorage 中的原始数据
- *
- * @returns 主题配置候选值
- */
-const unwrapPersisted = (value: unknown): unknown => {
-  if (typeof value !== "object" || value === null) return value;
-  if (!("state" in value)) return value;
-  return value.state;
-};
-
-/**
  * 把旧版裸配置迁移为当前存储结构
  *
  * 必须在创建 store 之前执行，否则首次读取会拿到旧格式。
@@ -57,6 +44,28 @@ const migrateLegacyStorage = (): void => {
 
 migrateLegacyStorage();
 
+const persisted = persistedStore<ThemeConfig>({
+  key: STORAGE_KEY,
+  version: STORAGE_VERSION,
+  normalize: normalizeConfig,
+  pick: [
+    "mode",
+    "preset",
+    "primary",
+    "surface",
+    "accent",
+    "radius",
+    "border",
+    "font",
+    "fontSize",
+    "motion",
+    "density",
+    "pageTransition",
+    "motionDuration",
+    "motionEasing",
+  ],
+});
+
 /**
  * 主题 store：持久化配置 + 非持久化的面板开关
  *
@@ -65,7 +74,7 @@ migrateLegacyStorage();
 export const useThemeStore = defineStore(
   "theme",
   () => {
-    const stored = normalizeConfig(unwrapPersisted(readStorage(STORAGE_KEY)));
+    const stored = persisted.read();
 
     const mode = ref<ThemeMode>(stored.mode);
     const preset = ref<ThemePresetId>(stored.preset);
@@ -127,12 +136,7 @@ export const useThemeStore = defineStore(
       motionEasing.value = config.motionEasing;
     };
 
-    // 跨标签页同步：内容一致时跳过，避免两个标签页互相回写
-    onStorageChange(STORAGE_KEY, (raw) => {
-      const next = normalizeConfig(unwrapPersisted(raw));
-      if (JSON.stringify(next) === JSON.stringify(snapshot())) return;
-      applyConfig(next);
-    });
+    persisted.sync(snapshot, applyConfig);
 
     /**
      * 切换明暗模式
@@ -341,26 +345,6 @@ export const useThemeStore = defineStore(
     };
   },
   {
-    persist: {
-      key: STORAGE_KEY,
-      storage: localStorage,
-      pick: [
-        "mode",
-        "preset",
-        "primary",
-        "surface",
-        "accent",
-        "radius",
-        "border",
-        "font",
-        "fontSize",
-        "motion",
-        "density",
-        "pageTransition",
-        "motionDuration",
-        "motionEasing",
-      ],
-      serializer: createSerializer(STORAGE_VERSION, (value) => ({ ...normalizeConfig(value) })),
-    },
+    persist: persisted.persist,
   },
 );

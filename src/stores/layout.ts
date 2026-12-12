@@ -1,8 +1,7 @@
 import { defineStore } from "pinia";
 import { ref } from "vue";
 
-import { createSerializer } from "@/lib/serializer";
-import { onStorageChange, readStorage } from "@/lib/storage";
+import { persistedStore } from "@/lib/persist";
 
 /**
  * 侧边栏位置
@@ -128,19 +127,6 @@ export const DEFAULT_LAYOUT: LayoutConfig = {
 const clamp = (value: number, min: number, max: number): number => Math.min(Math.max(value, min), max);
 
 /**
- * 取出持久化包装里的 state 字段
- *
- * @param value - LocalStorage 中的原始数据
- *
- * @returns 布局配置候选值
- */
-const unwrapPersisted = (value: unknown): unknown => {
-  if (typeof value !== "object" || value === null) return value;
-  if (!("state" in value)) return value;
-  return value.state;
-};
-
-/**
  * 校验并补全任意来源的布局配置
  *
  * @param value - 待校验值
@@ -166,13 +152,31 @@ export const normalizeLayout = (value: unknown): LayoutConfig => {
   };
 };
 
+const persisted = persistedStore<LayoutConfig>({
+  key: STORAGE_KEY,
+  version: STORAGE_VERSION,
+  normalize: normalizeLayout,
+  pick: [
+    "side",
+    "variant",
+    "collapsible",
+    "width",
+    "open",
+    "contentWidth",
+    "headerHeight",
+    "contentPadding",
+    "headerStyle",
+    "pattern",
+  ],
+});
+
 /**
  * 布局 store：侧边栏与内容区配置，独立于主题持久化
  */
 export const useLayoutStore = defineStore(
   "layout",
   () => {
-    const stored = normalizeLayout(unwrapPersisted(readStorage(STORAGE_KEY)));
+    const stored = persisted.read();
 
     const side = ref<SidebarSide>(stored.side);
     const variant = ref<SidebarVariant>(stored.variant);
@@ -221,11 +225,7 @@ export const useLayoutStore = defineStore(
       pattern.value = config.pattern;
     };
 
-    onStorageChange(STORAGE_KEY, (raw) => {
-      const next = normalizeLayout(unwrapPersisted(raw));
-      if (JSON.stringify(next) === JSON.stringify(snapshot())) return;
-      applyConfig(next);
-    });
+    persisted.sync(snapshot, applyConfig);
 
     /**
      * 设置侧边栏位置
@@ -360,22 +360,6 @@ export const useLayoutStore = defineStore(
     };
   },
   {
-    persist: {
-      key: STORAGE_KEY,
-      storage: localStorage,
-      pick: [
-        "side",
-        "variant",
-        "collapsible",
-        "width",
-        "open",
-        "contentWidth",
-        "headerHeight",
-        "contentPadding",
-        "headerStyle",
-        "pattern",
-      ],
-      serializer: createSerializer(STORAGE_VERSION, (value) => ({ ...normalizeLayout(value) })),
-    },
+    persist: persisted.persist,
   },
 );

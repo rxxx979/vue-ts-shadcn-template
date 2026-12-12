@@ -2,8 +2,7 @@ import { defineStore } from "pinia";
 import { ref } from "vue";
 
 import { APP_NAME } from "@/lib/env";
-import { createSerializer } from "@/lib/serializer";
-import { onStorageChange, readStorage } from "@/lib/storage";
+import { persistedStore } from "@/lib/persist";
 
 /**
  * 应用级配置：品牌信息与界面区块可见性
@@ -68,19 +67,6 @@ export const DEFAULT_APP: AppConfig = {
 };
 
 /**
- * 取出持久化包装里的 state 字段
- *
- * @param value - LocalStorage 中的原始数据
- *
- * @returns 应用配置候选值
- */
-const unwrapPersisted = (value: unknown): unknown => {
-  if (typeof value !== "object" || value === null) return value;
-  if (!("state" in value)) return value;
-  return value.state;
-};
-
-/**
  * 校验并补全任意来源的应用配置
  *
  * @param value - 待校验值
@@ -104,13 +90,20 @@ export const normalizeApp = (value: unknown): AppConfig => {
   };
 };
 
+const persisted = persistedStore<AppConfig>({
+  key: STORAGE_KEY,
+  version: STORAGE_VERSION,
+  normalize: normalizeApp,
+  pick: ["appName", "appTagline", "showBreadcrumb", "showTabs", "showFooter", "showSidebarFooter"],
+});
+
 /**
  * 应用配置 store：品牌与界面可见性
  */
 export const useAppStore = defineStore(
   "app",
   () => {
-    const stored = normalizeApp(unwrapPersisted(readStorage(STORAGE_KEY)));
+    const stored = persisted.read();
 
     const appName = ref<string>(stored.appName);
     const appTagline = ref<string>(stored.appTagline);
@@ -147,11 +140,7 @@ export const useAppStore = defineStore(
       showSidebarFooter.value = config.showSidebarFooter;
     };
 
-    onStorageChange(STORAGE_KEY, (raw) => {
-      const next = normalizeApp(unwrapPersisted(raw));
-      if (JSON.stringify(next) === JSON.stringify(snapshot())) return;
-      applyConfig(next);
-    });
+    persisted.sync(snapshot, applyConfig);
 
     /**
      * 设置应用名
@@ -242,11 +231,6 @@ export const useAppStore = defineStore(
     };
   },
   {
-    persist: {
-      key: STORAGE_KEY,
-      storage: localStorage,
-      pick: ["appName", "appTagline", "showBreadcrumb", "showTabs", "showFooter", "showSidebarFooter"],
-      serializer: createSerializer(STORAGE_VERSION, (value) => ({ ...normalizeApp(value) })),
-    },
+    persist: persisted.persist,
   },
 );
