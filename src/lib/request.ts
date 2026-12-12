@@ -1,16 +1,85 @@
-import type { KyInstance } from "ky";
+import type { AfterResponseHook, KyInstance } from "ky";
 
 import ky from "ky";
 
 import { API_BASE_URI } from "@/lib/env";
 
 /**
- * 全局请求客户端，url 为不以 / 开头的相对路径； 错误抛 ky 原生错误：非 2xx 为 HTTPError（error.response.status 取状态码，error.data 为预解析响应体）
+ * 后端统一响应信封
+ */
+interface ApiEnvelope {
+  code: number;
+  data: unknown;
+  message?: string;
+}
+
+/**
+ * 业务错误
+ */
+export class ApiError extends Error {
+  readonly code: number;
+
+  constructor(message: string, code: number) {
+    super(message);
+    this.name = "ApiError";
+    this.code = code;
+  }
+}
+
+/**
+ * 业务成功码，按后端约定修改
+ */
+const SUCCESS_CODE = 0;
+
+const isEnvelope = (value: unknown): value is ApiEnvelope =>
+  typeof value === "object" && value !== null && "code" in value && "data" in value;
+
+/**
+ * 自动拆封统一信封响应
+ *
+ * @param state - 钩子上下文
+ *
+ * @returns 响应体替换为 data 的 Response；undefined 表示放行
+ */
+const unwrapEnvelope: AfterResponseHook = async (state) => {
+  const { response } = state;
+  if (!response.ok) return undefined;
+  const contentType = response.headers.get("content-type");
+  if (contentType === null || !contentType.includes("application/json")) return undefined;
+
+  let body: unknown;
+  try {
+    body = JSON.parse(await response.text());
+  } catch {
+    // 非法 JSON 放行，交给 .json() 报错
+    return undefined;
+  }
+  if (!isEnvelope(body)) return undefined;
+
+  const { code, data, message } = body;
+  if (code !== SUCCESS_CODE) {
+    throw new ApiError(message ?? "", code);
+  }
+  return Response.json(data, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: response.headers,
+  });
+};
+
+/**
+ * 全局请求客户端
+ *
+ * - Url 为不以 / 开头的相对路径
+ * - 信封自动拆封；业务失败抛 ApiError，非 2xx 抛 HTTPError
  */
 export const client: KyInstance = ky.create({
-  // 补齐尾斜杠：否则 "users" 这类相对 url 会替换掉基础路径的最后一段
+  // 补尾斜杠，避免相对 url 替换掉基础路径的最后一段
   baseUrl: API_BASE_URI.endsWith("/") ? API_BASE_URI : `${API_BASE_URI}/`,
   timeout: 10_000,
+  hooks: {
+    afterResponse: [unwrapEnvelope],
+  },
 });
 
 /**
@@ -19,20 +88,11 @@ export const client: KyInstance = ky.create({
 type QueryParams = Readonly<Record<string, string | number | boolean>>;
 
 /**
- * 传输进度；totalBytes 在服务端未返回 Content-Length 时为 0
+ * 传输进度；percent 为 0–1，totalBytes 可能为 0
  */
 export interface TransferProgress {
-  /**
-   * 百分比，0–1
-   */
   readonly percent: number;
-  /**
-   * 已传输字节数
-   */
   readonly transferredBytes: number;
-  /**
-   * 预估总字节数
-   */
   readonly totalBytes: number;
 }
 
@@ -42,7 +102,7 @@ export interface TransferProgress {
 export interface DownloadResult {
   blob: Blob;
   /**
-   * 从 Content-Disposition 解析；服务端未返回时为 undefined
+   * 服务端未返回时为 undefined
    */
   filename: string | undefined;
 }
@@ -53,7 +113,7 @@ export interface DownloadResult {
  * @param url - 相对路径，不以 / 开头
  * @param params - URL 查询参数
  *
- * @returns 解析后的 JSON
+ * @returns 业务数据
  */
 export const get = async <T = unknown>(url: string, params?: QueryParams): Promise<T> =>
   client.get<T>(url, { searchParams: params }).json();
@@ -64,7 +124,7 @@ export const get = async <T = unknown>(url: string, params?: QueryParams): Promi
  * @param url - 相对路径，不以 / 开头
  * @param body - 请求体
  *
- * @returns 解析后的 JSON
+ * @returns 业务数据
  */
 export const post = async <T = unknown>(url: string, body?: unknown): Promise<T> =>
   client.post<T>(url, { json: body }).json();
@@ -75,7 +135,7 @@ export const post = async <T = unknown>(url: string, body?: unknown): Promise<T>
  * @param url - 相对路径，不以 / 开头
  * @param body - 请求体
  *
- * @returns 解析后的 JSON
+ * @returns 业务数据
  */
 export const put = async <T = unknown>(url: string, body?: unknown): Promise<T> =>
   client.put<T>(url, { json: body }).json();
@@ -86,28 +146,28 @@ export const put = async <T = unknown>(url: string, body?: unknown): Promise<T> 
  * @param url - 相对路径，不以 / 开头
  * @param body - 请求体
  *
- * @returns 解析后的 JSON
+ * @returns 业务数据
  */
 export const patch = async <T = unknown>(url: string, body?: unknown): Promise<T> =>
   client.patch<T>(url, { json: body }).json();
 
 /**
- * DELETE 请求（delete 是保留字，故命名 del）
+ * DELETE 请求（delete 是保留字）
  *
  * @param url - 相对路径，不以 / 开头
  * @param params - URL 查询参数
  *
- * @returns 解析后的 JSON
+ * @returns 业务数据
  */
 export const del = async <T = unknown>(url: string, params?: QueryParams): Promise<T> =>
   client.delete<T>(url, { searchParams: params }).json();
 
 /**
- * 从 Content-Disposition 解析文件名，优先取 RFC 5987 的 filename*（UTF-8 编码）
+ * 解析 Content-Disposition 文件名，优先 RFC 5987 的 filename*
  *
  * @param disposition - 响应头原始值
  *
- * @returns 文件名；响应头未携带时为 undefined
+ * @returns 文件名或 undefined
  */
 const filenameFromDisposition = (disposition: string | null): string | undefined => {
   if (disposition === null) return undefined;
@@ -117,14 +177,14 @@ const filenameFromDisposition = (disposition: string | null): string | undefined
 };
 
 /**
- * 单请求文件上传，进度走回调；大文件不受 10s 超时限制，signal 可取消
+ * 文件上传；进度走回调，可取消
  *
  * @param url - 相对路径，不以 / 开头
  * @param body - FormData 请求体
  * @param onProgress - 上传进度回调
  * @param signal - 取消信号
  *
- * @returns 解析后的 JSON
+ * @returns 业务数据
  */
 export const upload = async <T = unknown>(
   url: string,
@@ -134,7 +194,7 @@ export const upload = async <T = unknown>(
 ): Promise<T> => client.post<T>(url, { body, timeout: false, signal, onUploadProgress: onProgress }).json();
 
 /**
- * 文件下载，进度走回调，await 结果携带文件内容与文件名；不限时，signal 可取消
+ * 文件下载；进度走回调，可取消
  *
  * @param url - 相对路径，不以 / 开头
  * @param params - URL 查询参数
