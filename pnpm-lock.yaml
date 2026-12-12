@@ -38,6 +38,9 @@ importers:
       embla-carousel-vue:
         specifier: ^8.6.0
         version: 8.6.0(vue@3.5.47(typescript@6.0.3))
+      ky:
+        specifier: ^2.3.0
+        version: 2.3.0
       pinia:
         specifier: ^4.1.0
         version: 4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.47(typescript@6.0.3))
@@ -2488,6 +2491,10 @@ packages:
   kleur@3.0.3:
     resolution: {integrity: sha512-eTIzlVOSUR+JxdDFepEYcBMtZ9Qqdef+rnzWdRZuMbOywu5tO2w2N7rqjoANZ5k9vywhL6Br1VRjUIgTQx4E8w==}
     engines: {node: '>=6'}
+
+  ky@2.3.0:
+    resolution: {integrity: sha512-xHHet508jUmMN2J7v50YZLirF6+exNSm9EfBWZ3mDyO3bEhV6c77AWKws51SX7VIElm8UHU5TvDZCQ3mTnScIw==}
+    engines: {node: '>=22'}
 
   leaflet@1.7.1:
     resolution: {integrity: sha512-/xwPEBidtg69Q3HlqPdU3DnrXQOvQU/CCHA1tcDQVzOwm91YMYaILjNp7L4Eaw5Z4sOYdbBz6koWyibppd8Zqw==}
@@ -5826,6 +5833,8 @@ snapshots:
       '@keyv/serialize': 1.1.1
 
   kleur@3.0.3: {}
+
+  ky@2.3.0: {}
 
   leaflet@1.7.1: {}
 
