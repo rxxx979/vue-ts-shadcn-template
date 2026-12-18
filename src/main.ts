@@ -1,9 +1,9 @@
+import ui from "@nuxt/ui/vue-plugin";
 import { createPinia } from "pinia";
 import piniaPluginPersistedstate from "pinia-plugin-persistedstate";
 import { createApp } from "vue";
 
 import "./styles/index.css";
-import "vue-sonner/style.css";
 import App from "./App.vue";
 import { router } from "./router";
 
@@ -30,4 +30,5 @@ router.onError(handleRouteError);
 
 app.use(pinia);
 app.use(router);
+app.use(ui);
 app.mount("#app");

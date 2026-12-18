@@ -1,4 +1,4 @@
-import tailwindcss from "@tailwindcss/vite";
+import ui from "@nuxt/ui/vite";
 import vue from "@vitejs/plugin-vue";
 import { resolve } from "node:path";
 import { defineConfig } from "vite";
@@ -9,7 +9,7 @@ export default defineConfig({
     // Remove this `apply` property to enable devtools for build as well
     apply: "serve",
   },
-  plugins: [vue(), tailwindcss()],
+  plugins: [vue(), ui({ components: false, autoImport: false, icon: { clientBundle: { scan: true } } })],
   resolve: {
     alias: {
       "@": resolve(import.meta.dirname, "src"),

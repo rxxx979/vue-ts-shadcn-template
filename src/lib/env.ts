@@ -11,7 +11,7 @@ const emptyToUndefined = (value: unknown): unknown =>
   typeof value === "string" && value.trim().length > 0 ? value.trim() : undefined;
 
 const envSchema = z.object({
-  VITE_APP_NAME: z.preprocess(emptyToUndefined, z.string().min(1, "VITE_APP_NAME 不能为空").default("Shadcn Admin")),
+  VITE_APP_NAME: z.preprocess(emptyToUndefined, z.string().min(1, "VITE_APP_NAME 不能为空").default("Nuxt UI Admin")),
   VITE_API_BASE_URI: z.preprocess(
     emptyToUndefined,
     z
