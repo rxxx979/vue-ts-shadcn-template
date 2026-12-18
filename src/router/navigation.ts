@@ -1,5 +1,3 @@
-import type { Component } from "vue";
-
 import { routes } from "./routes";
 
 import type { Handler, RouteItem } from "./routes";
@@ -23,7 +21,7 @@ export interface NavigationEntry {
   /**
    * 菜单图标
    */
-  readonly icon?: Component;
+  readonly icon?: string;
 }
 
 /**

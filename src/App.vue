@@ -1,20 +1,26 @@
 <script setup lang="ts">
+import UApp from "@nuxt/ui/components/App.vue";
+import { watchEffect } from "vue";
 import { RouterView } from "vue-router";
 
 import ErrorBoundary from "@/components/ErrorBoundary.vue";
 import RootError from "@/components/layout/RootError.vue";
-import { Toaster } from "@/components/ui/sonner";
-import { useThemeSync } from "@/composables/use-theme-sync";
+import { useAppStore } from "@/stores/app";
 
-useThemeSync();
+const app = useAppStore();
+
+watchEffect(() => {
+  document.title = app.appName;
+});
 </script>
 
 <template>
-  <ErrorBoundary>
-    <RouterView />
-    <template #fallback>
-      <RootError />
-    </template>
-  </ErrorBoundary>
-  <Toaster position="top-center" />
+  <UApp>
+    <ErrorBoundary>
+      <RouterView />
+      <template #fallback>
+        <RootError />
+      </template>
+    </ErrorBoundary>
+  </UApp>
 </template>

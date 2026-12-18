@@ -1,48 +1,46 @@
 <script setup lang="ts">
-import { RouterLink, useRoute } from "vue-router";
+import UNavigationMenu from "@nuxt/ui/components/NavigationMenu.vue";
+import { computed } from "vue";
+import { useRoute } from "vue-router";
 
-import {
-  SidebarGroup,
-  SidebarGroupLabel,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-} from "@/components/ui/sidebar";
 import { navigationSections } from "@/router/navigation";
+
+const { collapsed = false } = defineProps<{
+  /**
+   * 侧边栏是否处于图标折叠状态
+   */
+  collapsed?: boolean;
+}>();
 
 const route = useRoute();
 
-/**
- * 判断导航项是否为当前路由
- *
- * @param path - 导航项路径
- *
- * @returns 是否激活
- */
-const isActive = (path: string): boolean => route.path === path;
+const sections = computed(() =>
+  navigationSections.map((section) => ({
+    label: section.label,
+    items: section.items.map((entry) => ({
+      label: entry.title,
+      icon: entry.icon,
+      to: entry.path,
+      active: route.path === entry.path,
+    })),
+  })),
+);
 </script>
 
 <template>
-  <SidebarGroup
-    v-for="(section, index) in navigationSections"
-    :key="section.label ?? index"
-    class="group-data-[collapsible=icon]:p-1"
-  >
-    <SidebarGroupLabel v-if="section.label">{{ section.label }}</SidebarGroupLabel>
-    <SidebarMenu>
-      <SidebarMenuItem v-for="entry in section.items" :key="entry.path">
-        <SidebarMenuButton
-          as-child
-          :is-active="isActive(entry.path)"
-          :tooltip="entry.title"
-          class="group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:data-active:bg-sidebar-primary group-data-[collapsible=icon]:data-active:text-sidebar-primary-foreground"
-        >
-          <RouterLink :to="entry.path">
-            <component :is="entry.icon" v-if="entry.icon" />
-            <span class="group-data-[collapsible=icon]:hidden">{{ entry.title }}</span>
-          </RouterLink>
-        </SidebarMenuButton>
-      </SidebarMenuItem>
-    </SidebarMenu>
-  </SidebarGroup>
+  <div class="flex flex-col gap-4">
+    <section v-for="(section, index) in sections" :key="section.label ?? index">
+      <p v-if="section.label && !collapsed" class="text-muted px-2 pb-1 text-xs font-medium">
+        {{ section.label }}
+      </p>
+      <UNavigationMenu
+        :items="section.items"
+        orientation="vertical"
+        :collapsed="collapsed"
+        tooltip
+        highlight
+        :ui="{ link: 'p-1.5 overflow-hidden' }"
+      />
+    </section>
+  </div>
 </template>

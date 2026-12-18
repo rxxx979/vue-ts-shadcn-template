@@ -14,34 +14,9 @@ export type SidebarSide = "left" | "right";
 export type SidebarVariant = "inset" | "floating" | "sidebar";
 
 /**
- * 折叠方式；移动端使用抽屉，故不支持 none
+ * 折叠方式
  */
 export type SidebarCollapsible = "icon" | "offcanvas";
-
-/**
- * 内容区宽度
- */
-export type ContentWidth = "fluid" | "boxed";
-
-/**
- * 顶栏高度
- */
-export type HeaderHeight = "compact" | "standard";
-
-/**
- * 内容区内边距档位
- */
-export type ContentPadding = "none" | "normal" | "wide";
-
-/**
- * 顶栏材质
- */
-export type HeaderStyle = "glass" | "solid";
-
-/**
- * 内容区背景纹理
- */
-export type BackgroundPattern = "none" | "dots" | "grid";
 
 /**
  * 布局配置
@@ -67,26 +42,6 @@ export interface LayoutConfig {
    * 是否展开
    */
   readonly open: boolean;
-  /**
-   * 内容区宽度
-   */
-  readonly contentWidth: ContentWidth;
-  /**
-   * 顶栏高度
-   */
-  readonly headerHeight: HeaderHeight;
-  /**
-   * 内容区内边距档位
-   */
-  readonly contentPadding: ContentPadding;
-  /**
-   * 顶栏材质
-   */
-  readonly headerStyle: HeaderStyle;
-  /**
-   * 内容区背景纹理
-   */
-  readonly pattern: BackgroundPattern;
 }
 
 /**
@@ -97,7 +52,7 @@ const STORAGE_KEY = "layout";
 /**
  * 持久化结构版本
  */
-const STORAGE_VERSION = 4;
+const STORAGE_VERSION = 5;
 
 /**
  * 默认布局：左侧、内嵌变体、图标折叠、16rem、展开
@@ -108,11 +63,6 @@ export const DEFAULT_LAYOUT: LayoutConfig = {
   collapsible: "icon",
   width: 16,
   open: true,
-  contentWidth: "fluid",
-  headerHeight: "standard",
-  contentPadding: "normal",
-  headerStyle: "glass",
-  pattern: "none",
 };
 
 /**
@@ -141,14 +91,6 @@ export const normalizeLayout = (value: unknown): LayoutConfig => {
     collapsible: data.collapsible === "offcanvas" ? "offcanvas" : DEFAULT_LAYOUT.collapsible,
     width: typeof data.width === "number" ? clamp(data.width, 14, 22) : DEFAULT_LAYOUT.width,
     open: typeof data.open === "boolean" ? data.open : DEFAULT_LAYOUT.open,
-    contentWidth: data.contentWidth === "boxed" ? "boxed" : DEFAULT_LAYOUT.contentWidth,
-    headerHeight: data.headerHeight === "compact" ? "compact" : DEFAULT_LAYOUT.headerHeight,
-    contentPadding:
-      data.contentPadding === "none" || data.contentPadding === "wide"
-        ? data.contentPadding
-        : DEFAULT_LAYOUT.contentPadding,
-    headerStyle: data.headerStyle === "solid" ? "solid" : DEFAULT_LAYOUT.headerStyle,
-    pattern: data.pattern === "dots" || data.pattern === "grid" ? data.pattern : DEFAULT_LAYOUT.pattern,
   };
 };
 
@@ -156,22 +98,11 @@ const persisted = persistedStore<LayoutConfig>({
   key: STORAGE_KEY,
   version: STORAGE_VERSION,
   normalize: normalizeLayout,
-  pick: [
-    "side",
-    "variant",
-    "collapsible",
-    "width",
-    "open",
-    "contentWidth",
-    "headerHeight",
-    "contentPadding",
-    "headerStyle",
-    "pattern",
-  ],
+  pick: ["side", "variant", "collapsible", "width", "open"],
 });
 
 /**
- * 布局 store：侧边栏与内容区配置，独立于主题持久化
+ * 布局 store：驱动侧边栏位置、变体、折叠方式、宽度与展开状态
  */
 export const useLayoutStore = defineStore(
   "layout",
@@ -183,11 +114,6 @@ export const useLayoutStore = defineStore(
     const collapsible = ref<SidebarCollapsible>(stored.collapsible);
     const width = ref<number>(stored.width);
     const open = ref<boolean>(stored.open);
-    const contentWidth = ref<ContentWidth>(stored.contentWidth);
-    const headerHeight = ref<HeaderHeight>(stored.headerHeight);
-    const contentPadding = ref<ContentPadding>(stored.contentPadding);
-    const headerStyle = ref<HeaderStyle>(stored.headerStyle);
-    const pattern = ref<BackgroundPattern>(stored.pattern);
 
     /**
      * 汇总当前配置
@@ -200,11 +126,6 @@ export const useLayoutStore = defineStore(
       collapsible: collapsible.value,
       width: width.value,
       open: open.value,
-      contentWidth: contentWidth.value,
-      headerHeight: headerHeight.value,
-      contentPadding: contentPadding.value,
-      headerStyle: headerStyle.value,
-      pattern: pattern.value,
     });
 
     /**
@@ -218,50 +139,9 @@ export const useLayoutStore = defineStore(
       collapsible.value = config.collapsible;
       width.value = config.width;
       open.value = config.open;
-      contentWidth.value = config.contentWidth;
-      headerHeight.value = config.headerHeight;
-      contentPadding.value = config.contentPadding;
-      headerStyle.value = config.headerStyle;
-      pattern.value = config.pattern;
     };
 
     persisted.sync(snapshot, applyConfig);
-
-    /**
-     * 设置侧边栏位置
-     *
-     * @param next - 位置
-     */
-    const setSide = (next: SidebarSide): void => {
-      side.value = next;
-    };
-
-    /**
-     * 设置侧边栏变体
-     *
-     * @param next - 变体
-     */
-    const setVariant = (next: SidebarVariant): void => {
-      variant.value = next;
-    };
-
-    /**
-     * 设置折叠方式
-     *
-     * @param next - 折叠方式
-     */
-    const setCollapsible = (next: SidebarCollapsible): void => {
-      collapsible.value = next;
-    };
-
-    /**
-     * 设置展开宽度
-     *
-     * @param next - 宽度（rem，14–22）
-     */
-    const setWidth = (next: number): void => {
-      width.value = clamp(next, 14, 22);
-    };
 
     /**
      * 设置展开状态
@@ -272,92 +152,7 @@ export const useLayoutStore = defineStore(
       open.value = next;
     };
 
-    /**
-     * 设置内容区宽度
-     *
-     * @param next - 宽度模式
-     */
-    const setContentWidth = (next: ContentWidth): void => {
-      contentWidth.value = next;
-    };
-
-    /**
-     * 设置顶栏高度
-     *
-     * @param next - 高度档位
-     */
-    const setHeaderHeight = (next: HeaderHeight): void => {
-      headerHeight.value = next;
-    };
-
-    /**
-     * 设置内容区内边距档位
-     *
-     * @param next - 内边距档位
-     */
-    const setContentPadding = (next: ContentPadding): void => {
-      contentPadding.value = next;
-    };
-
-    /**
-     * 设置顶栏材质
-     *
-     * @param next - 顶栏材质
-     */
-    const setHeaderStyle = (next: HeaderStyle): void => {
-      headerStyle.value = next;
-    };
-
-    /**
-     * 设置内容区背景纹理
-     *
-     * @param next - 纹理
-     */
-    const setPattern = (next: BackgroundPattern): void => {
-      pattern.value = next;
-    };
-
-    /**
-     * 导入配置：非法字段会被补全为默认值
-     *
-     * @param config - 任意来源的配置
-     */
-    const importConfig = (config: unknown): void => {
-      applyConfig(normalizeLayout(config));
-    };
-
-    /**
-     * 恢复默认布局
-     */
-    const resetLayout = (): void => {
-      applyConfig({ ...DEFAULT_LAYOUT });
-    };
-
-    return {
-      side,
-      variant,
-      collapsible,
-      width,
-      open,
-      contentWidth,
-      headerHeight,
-      contentPadding,
-      headerStyle,
-      pattern,
-      snapshot,
-      setSide,
-      setVariant,
-      setCollapsible,
-      setWidth,
-      setOpen,
-      setContentWidth,
-      setHeaderHeight,
-      setContentPadding,
-      setHeaderStyle,
-      setPattern,
-      importConfig,
-      resetLayout,
-    };
+    return { side, variant, collapsible, width, open, snapshot, setOpen };
   },
   {
     persist: persisted.persist,

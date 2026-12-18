@@ -1,9 +1,7 @@
 <script setup lang="ts">
+import { useEventListener } from "@vueuse/core";
 import { computed, ref } from "vue";
 
-import ThemeSheet from "@/components/theme/ThemeSheet.vue";
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAppStore } from "@/stores/app";
 import { useLayoutStore } from "@/stores/layout";
 
@@ -19,52 +17,50 @@ const app = useAppStore();
 const commandOpen = ref<boolean>(false);
 
 /**
- * 侧边栏展开状态：与布局 store 双向绑定
- */
-const sidebarOpen = computed<boolean>({
-  get: () => layout.open,
-  set: (value) => {
-    layout.setOpen(value);
-  },
-});
-
-/**
- * 壳层尺寸变量
- */
-const shellStyle = computed<Record<string, string>>(() => ({
-  "--sidebar-width": `${layout.width}rem`,
-  "--header-height": layout.headerHeight === "compact" ? "calc(var(--spacing) * 10)" : "calc(var(--spacing) * 12)",
-  "--footer-height": app.showFooter ? "calc(var(--spacing) * 8)" : "0px",
-}));
-
-/**
- * 右侧停靠且内嵌变体时，显式补齐 inset 间距
- */
-const insetClass = computed<string>(() =>
-  layout.side === "right" && layout.variant === "inset" ? "md:m-2 md:mr-0" : "",
-);
-
-/**
  * 打开命令面板
  */
 const openCommand = (): void => {
   commandOpen.value = true;
 };
+
+/**
+ * 内容区：内嵌变体时由 USidebar 的 peer 状态驱动圆角与边距
+ */
+const contentClass = computed<string[]>(() => {
+  const classes: string[] = ["bg-default flex min-w-0 flex-1 flex-col overflow-hidden"];
+  if (layout.variant !== "inset") return classes;
+  classes.push(
+    "peer-data-[variant=inset]:m-4 peer-data-[variant=inset]:rounded-xl peer-data-[variant=inset]:shadow-sm peer-data-[variant=inset]:ring peer-data-[variant=inset]:ring-default",
+    layout.side === "left"
+      ? "lg:peer-data-[variant=inset]:not-peer-data-[collapsible=offcanvas]:ms-0"
+      : "lg:peer-data-[variant=inset]:not-peer-data-[collapsible=offcanvas]:me-0",
+  );
+  return classes;
+});
+
+useEventListener(globalThis, "keydown", (event: KeyboardEvent) => {
+  if (!(event.metaKey || event.ctrlKey)) return;
+  const key = event.key.toLowerCase();
+  if (key === "k") {
+    event.preventDefault();
+    commandOpen.value = !commandOpen.value;
+  }
+  if (key === "b") {
+    event.preventDefault();
+    layout.setOpen(!layout.open);
+  }
+});
 </script>
 
 <template>
-  <TooltipProvider>
-    <SidebarProvider v-model:open="sidebarOpen" class="h-svh min-h-0 overflow-hidden" :style="shellStyle">
-      <Aside v-if="layout.side === 'left'" @open-command="openCommand" />
-      <SidebarInset :class="['min-h-0 overflow-hidden', insetClass]">
-        <Header @open-command="openCommand" />
-        <TabsBar v-if="app.showTabs" />
-        <Main />
-        <Footer v-if="app.showFooter" />
-      </SidebarInset>
-      <Aside v-if="layout.side === 'right'" @open-command="openCommand" />
-    </SidebarProvider>
-    <CommandPalette v-model:open="commandOpen" />
-    <ThemeSheet />
-  </TooltipProvider>
+  <div class="flex h-svh min-h-0 overflow-hidden" :class="layout.side === 'right' ? 'flex-row-reverse' : ''">
+    <Aside @open-command="openCommand" />
+    <div :class="contentClass">
+      <Header @open-command="openCommand" />
+      <TabsBar v-if="app.showTabs" />
+      <Main />
+      <Footer v-if="app.showFooter" />
+    </div>
+  </div>
+  <CommandPalette v-model:open="commandOpen" />
 </template>

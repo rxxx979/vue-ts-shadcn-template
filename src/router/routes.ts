@@ -1,7 +1,4 @@
-import type { Component } from "vue";
 import type { RouteRecordRaw } from "vue-router";
-
-import { Home as HomeIcon } from "@lucide/vue";
 
 /**
  * 路由元信息：驱动侧边栏菜单与面包屑
@@ -18,7 +15,7 @@ export interface Handler {
   /**
    * 菜单图标
    */
-  readonly icon?: Component;
+  readonly icon?: string;
   /**
    * True 时该路由渲染为菜单分组标签节
    */
@@ -52,7 +49,7 @@ export const routes: readonly RouteItem[] = [
         meta: {
           title: "首页",
           breadcrumb: "首页",
-          icon: HomeIcon,
+          icon: "i-lucide-house",
         },
       },
       {
