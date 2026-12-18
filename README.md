@@ -1,8 +1,8 @@
-<h1 align="center">Vue Shadcn Admin Template</h1>
+<h1 align="center">Vue Nuxt UI Admin Template</h1>
 
 <p align="center">
-  A focused Vue admin starter with runtime theming,<br />
-  a collapsible app shell and a command palette.
+  A focused Vue admin starter built on Nuxt UI,<br />
+  with a collapsible app shell, tab caching and a command palette.
 </p>
 
 <p align="center">
@@ -15,48 +15,47 @@
   <img alt="Vite 8" src="https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white" />
   <img alt="Tailwind CSS 4" src="https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white" />
-  <img alt="shadcn-vue" src="https://img.shields.io/badge/shadcn--vue-reka--nova-000000" />
+  <img alt="Nuxt UI" src="https://img.shields.io/badge/Nuxt_UI-4-00DC82" />
 </p>
 
 <p align="center">
-  <img src="./docs/preview.png" alt="Vue Shadcn Admin Template preview" width="100%" />
+  <img src="./docs/preview.png" alt="Vue Nuxt UI Admin Template preview" width="100%" />
 </p>
 
 ## Branches
 
-| Branch     | Purpose                                                       |
-| ---------- | ------------------------------------------------------------- |
-| `main`     | Minimal starter: app shell + Home                             |
-| `showcase` | Demo branch: extra pages and examples built on the same shell |
+| Branch     | Purpose                                        |
+| ---------- | ---------------------------------------------- |
+| `main`     | Nuxt UI starter: app shell + Home              |
+| `showcase` | Legacy demo pages; not yet migrated to Nuxt UI |
 
-Use `main` when starting a new app. Browse `showcase` for demonstration pages.
+Use `main` when starting a new app.
 
 ## What is included
 
-- **Runtime theming** — light/dark/system, nine presets, custom primary, surface and accent colors
-- **Layout controls** — sidebar side, variant, collapse mode, width, header style and content width
-- **No theme flash** — a pre-paint bootstrap script applies persisted theme settings before Vue mounts
-- **Command palette** — search pages and actions with `⌘K`
-- **Appearance panel** — typography, radius, border strength, motion and layout, with config import/export
-- **Responsive shell** — collapsible sidebar, sticky header, inset content and footer
-- **KeepAlive support** — opt in per route to preserve page state
+- **Nuxt UI 4** — accessible components and Tailwind CSS 4 utilities, used in a plain Vue + Vite app
+- **Responsive shell** — `USidebar` with persisted position, variant, collapse mode, width and open state
+- **Color mode** — light / dark / system, stored locally and synchronized with Nuxt UI
+- **Command palette** — press `⌘K` / `Ctrl+K` to jump to pages, switch color mode or toggle the sidebar
+- **Tab caching** — opened tabs preserve page state and support drag reordering, refresh and close-others actions
 - **Error boundaries** — page and application fallbacks instead of a blank screen
 - **Validated environment** — app name and API base URI are checked at startup
-- **Full component set** — 68 shadcn-vue components ready to use
+- **Request layer** — ky client with envelope unwrapping plus upload/download helpers
 - **Strict tooling** — type-aware Oxlint, Oxfmt, Husky and lint-staged
 
 ## Tech Stack
 
-| Area      | Choice                                       |
-| --------- | -------------------------------------------- |
-| Framework | Vue 3.5 `<script setup>`, TypeScript 6       |
-| Build     | Vite 8                                       |
-| Styling   | Tailwind CSS 4, `tw-animate-css`             |
-| UI        | shadcn-vue (`reka-nova`), Reka UI primitives |
-| Routing   | Vue Router 5                                 |
-| State     | Pinia 4 with `pinia-plugin-persistedstate`   |
-| Utilities | VueUse, Zod                                  |
-| Quality   | Oxlint, Oxfmt, Husky, lint-staged            |
+| Area      | Choice                                     |
+| --------- | ------------------------------------------ |
+| Framework | Vue 3.5 `<script setup>`, TypeScript 6     |
+| Build     | Vite 8                                     |
+| UI        | Nuxt UI 4, Reka UI, Tailwind CSS 4         |
+| Icons     | Iconify (`@iconify-json/lucide`)           |
+| Routing   | Vue Router 5                               |
+| State     | Pinia 4 with `pinia-plugin-persistedstate` |
+| Utilities | VueUse, Zod                                |
+| Requests  | ky                                         |
+| Quality   | Oxlint, Oxfmt, Husky, lint-staged          |
 
 ## Requirements
 
@@ -103,18 +102,18 @@ Copy the example file:
 cp .env.example .env
 ```
 
-| Variable            | Default        | Description                        |
-| ------------------- | -------------- | ---------------------------------- |
-| `VITE_APP_NAME`     | `Shadcn Admin` | Default application name           |
-| `VITE_API_BASE_URI` | `/api`         | Base URI used by the request layer |
+| Variable            | Default         | Description                        |
+| ------------------- | --------------- | ---------------------------------- |
+| `VITE_APP_NAME`     | `Nuxt UI Admin` | Default application name           |
+| `VITE_API_BASE_URI` | `/api`          | Base URI used by the request layer |
 
 `.env` is ignored by Git. The template ships with `.env.example` only.
 
-Environment values are validated at startup with Zod. Application name, theme and layout can also be changed at runtime from the appearance panel; settings are persisted in `localStorage`.
+Environment values are validated at startup with Zod. Brand text is read from the persisted app store, which starts from `VITE_APP_NAME`.
 
 ## Pages
 
-The template ships with the shell and a single page:
+The starter ships with the shell, Home and a NotFound fallback:
 
 ```text
 /    Home
@@ -127,9 +126,11 @@ Add routes in `src/router/routes.ts` and place screens in `src/pages/`. Route `m
   path: "list",
   name: "ListPage",
   component: () => import("@/pages/ListPage.vue"),
-  meta: { title: "List", breadcrumb: "List", keepAlive: true },
+  meta: { title: "List", breadcrumb: "List", icon: "i-lucide-list" },
 }
 ```
+
+Set `meta.tab: false` for routes that should stay out of the tab bar and page cache.
 
 ## Scripts
 
@@ -159,8 +160,6 @@ src/
 │   └── NotFound.vue
 ├── components/
 │   ├── layout/
-│   ├── theme/
-│   ├── ui/
 │   └── ErrorBoundary.vue
 ├── composables/
 ├── lib/
@@ -168,43 +167,38 @@ src/
 └── styles/
 ```
 
-- `pages/` — route-level screens
-- `components/layout/` — application shell, sidebar, header, footer, command palette
-- `components/theme/` — theme menu, appearance sheet and panel
-- `components/ui/` — shadcn-vue registry components (keep them close to upstream)
-- `lib/` — request, theme model, environment and storage helpers
-- `stores/` — persisted Pinia stores for theme, layout and app settings
+- `components/layout/` — Nuxt UI shell: sidebar, header, tabs bar, color mode menu, command palette, footer and error fallbacks
+- `composables/` — route loading, scroll restoration and color mode helpers
+- `lib/` — request client, environment, persistence and tab-cache helpers
+- `stores/` — persisted app and layout settings plus session-scoped tabs
 - `router/routes.ts` — route table and page metadata
 
-## Theme System
+## Layout and Color Mode
 
-Theme, layout and app settings are split into three persisted Pinia stores:
+Sidebar position, variant, collapse mode, width and open state live in `stores/layout.ts` and are wired to `USidebar`. App name, tagline and section visibility live in `stores/app.ts`.
 
-- `stores/theme.ts` — mode, preset, colors, typography, radius, motion
-- `stores/layout.ts` — sidebar side/variant/width, header style, content width, background pattern
-- `stores/app.ts` — application name, tagline and UI visibility
-
-The appearance panel writes to these stores and updates CSS variables in real time. Persistence is handled by `pinia-plugin-persistedstate` with a versioned serializer, plus cross-tab synchronisation.
-
-The small synchronous script in `index.html` reads the persisted theme before the first paint, preventing a flash of the wrong theme on reload.
+The header and sidebar footer include a color mode menu for light, dark and system modes. It wraps VueUse's `useColorMode` and shares the `vueuse-color-scheme` localStorage key with Nuxt UI's Vue plugin, which toggles `.dark` on `<html>`. Nuxt UI design tokens drive the visual theme. The previous shadcn-vue runtime appearance panel is not part of this version; palette, typography and radius customization can be rebuilt on Nuxt UI tokens later.
 
 ## KeepAlive
 
-Pages opt in by setting `meta.keepAlive: true`. Caching is matched by component name, so the route `name` must equal the page component name (usually the file name). Refresh stale data with `onActivated` inside the page.
+Page state is cached per open tab. Routes rendered inside the app shell become tabs automatically unless they set `meta.tab: false`. `src/lib/tab-cache.ts` creates a named wrapper for each tab so `KeepAlive` in `Main.vue` preserves the page; closing a tab drops its cache, and the tab bar can refresh one tab by remounting it.
+
+No extra route flag is required for caching. Up to 10 tabs and 12 cached views are kept. Use `onActivated` inside a page when it should refresh data each time the tab is revisited.
 
 ## Request Layer
 
-`src/lib/request.ts` provides a typed fetch wrapper:
+`src/lib/request.ts` wraps a ky client with the configured base URI, a 10-second timeout and automatic envelope unwrapping. Paths are relative and must not start with `/`; with the default base URI, `projects` resolves to `/api/projects`.
 
 ```ts
-import { request } from "@/lib/request";
+import { get, post } from "@/lib/request";
 
-const projects = await request<Project[]>("/projects", {
-  query: { page: 1, pageSize: 20 },
-});
+const projects = await get<Project[]>("projects", { page: 1, pageSize: 20 });
+const created = await post<Project>("projects", { name: "Demo" });
 ```
 
-It handles the base URI, query serialisation, JSON bodies, `Result` unwrapping and `ApiError`.
+Responses with `{ code, data, message? }` are unwrapped: `code === 0` resolves to `data`, while any other code throws `ApiError`. The success code is defined by `SUCCESS_CODE` in `src/lib/request.ts`. Responses that are not JSON or do not match the envelope are left untouched for ky's normal body parsing, and non-2xx responses throw ky's `HTTPError`.
+
+`put`, `patch`, `del`, `upload` and `download` are also exported. `upload` and `download` accept progress callbacks and an `AbortSignal`; `download` returns the file `Blob` and the filename parsed from `Content-Disposition`. The configured `client` is exported for custom ky requests.
 
 ## Error Handling
 
@@ -230,10 +224,9 @@ Before opening a PR, please run:
 
 ```bash
 pnpm lint
+pnpm fmt:check
 pnpm build
 ```
-
-Keep changes focused and match the existing visual language.
 
 ## License
 
@@ -241,4 +234,4 @@ Keep changes focused and match the existing visual language.
 
 ## Acknowledgements
 
-Built with [Vue](https://vuejs.org), [Vite](https://vite.dev), [Tailwind CSS](https://tailwindcss.com), [shadcn-vue](https://www.shadcn-vue.com), [Reka UI](https://reka-ui.com), [Pinia](https://pinia.vuejs.org), [VueUse](https://vueuse.org) and [Geist](https://vercel.com/font).
+Built with [Vue](https://vuejs.org), [Vite](https://vite.dev), [Nuxt UI](https://ui.nuxt.com), [Tailwind CSS](https://tailwindcss.com), [Reka UI](https://reka-ui.com), [Pinia](https://pinia.vuejs.org), [VueUse](https://vueuse.org) and [Geist](https://vercel.com/font).
