@@ -1,12 +1,12 @@
 {
-  "name": "vue-ts-nuxt-ui-template",
+  "name": "vue-ts-template",
   "version": "2.0.0",
   "private": true,
   "description": "Vue 3 admin template with Nuxt UI, app shell, tabs and command palette.",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/rxxx979/vue-ts-shadcn-template.git"
+    "url": "git+https://github.com/rxxx979/vue-ts-template.git"
   },
   "type": "module",
   "scripts": {

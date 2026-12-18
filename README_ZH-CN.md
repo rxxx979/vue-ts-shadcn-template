@@ -65,8 +65,8 @@
 ## 快速开始
 
 ```bash
-git clone git@github.com:rxxx979/vue-ts-shadcn-template.git
-cd vue-ts-shadcn-template
+git clone git@github.com:rxxx979/vue-ts-template.git
+cd vue-ts-template
 
 pnpm install
 cp .env.example .env
@@ -78,7 +78,7 @@ pnpm dev
 ## 使用这个模板
 
 ```bash
-npx tiged rxxx979/vue-ts-shadcn-template my-app
+npx tiged rxxx979/vue-ts-template my-app
 cd my-app
 git init
 cp .env.example .env
