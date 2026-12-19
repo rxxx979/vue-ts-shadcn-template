@@ -168,16 +168,51 @@ src/
 ```
 
 - `components/layout/` — Nuxt UI 壳层：侧边栏、顶栏、标签栏、颜色模式菜单、命令面板、页脚与错误 fallback
+- `components/appearance/` — 外观抽屉容器、三个 Tab 与共享的 Token 控件
 - `composables/` — 路由加载、滚动恢复与颜色模式
-- `lib/` — 请求、环境变量、持久化与标签缓存工具
-- `stores/` — 持久化的应用/布局设置，以及会话级标签页
+- `lib/` — 请求、设计 Token 模型、环境变量、持久化与标签缓存工具
+- `stores/` — 持久化的应用、布局与外观设置，以及会话级标签页
 - `router/routes.ts` — 路由表与页面元信息
+- `vite-plugins/appearance-bootstrap.ts` — 注入首帧颜色模式与 Token 引导脚本
+- `.agents/skills/` — 通过 `skills-lock.json` 锁定的项目级 UI、交互与设计系统 skills
 
 ## 布局与颜色模式
 
-侧边栏位置、变体、折叠方式、宽度与展开状态由 `stores/layout.ts` 管理，并直接驱动 `USidebar`。应用名、副标题与区块可见性由 `stores/app.ts` 管理。
+侧边栏位置、变体、折叠方式、宽度与展开状态由 `stores/layout.ts` 管理，并直接驱动 `USidebar`。应用名、副标题与区块可见性由 `stores/app.ts` 管理。`inset` 变体现为带轻微抬升底色的无边框停靠皮肤，顶栏和底栏与主区域对齐；`floating` 仍是浮动卡片，其四边间距由 `floatingGap` 统一控制（默认 `1rem`，范围 `0.5`–`2rem`，在布局 Tab 中显示为「浮动间距」）。开启背景纹理时，浮动变体会由外壳画布在侧栏间隙和主内容后统一绘制，侧栏卡片自身保持不透明。拖动侧栏边缘可以按 `0.25rem` 步进调整 `width`，单击仍会折叠侧栏。`menuDisplay` 控制侧栏菜单项的显示方式：`text` 或 `icon-text`（默认）；侧栏折叠时始终显示图标。纯图标栏使用侧栏折叠按钮（或 ⌘B）。带有 `meta.navGroup` 的路由会变成可展开的侧栏分组；`/components` 是分组概览页，`/components/buttons` 和 `/components/forms` 提供按钮与表单示例页，`/components/buttons/icons` 是第三级嵌套示例。
 
-顶栏和侧边栏底部提供颜色模式菜单，可切换浅色、深色或跟随系统。它封装 VueUse 的 `useColorMode`，并与 Nuxt UI 的 Vue 插件共用 `vueuse-color-scheme` 这个 localStorage 键，由插件切换 `<html>` 上的 `.dark`。视觉主题使用 Nuxt UI 的设计 token。旧版的 shadcn-vue 运行时外观面板不在当前版本中，色板、字体与圆角等动态定制可以在之后基于 Nuxt UI token 重建。
+侧边栏底部是未登录状态的账户菜单占位，下拉中包含登录提示、外观抽屉入口，以及浅色、深色、跟随系统三种颜色模式；命令面板中同样提供这些模式选项。它封装 VueUse 的 `useColorMode`，并与 Nuxt UI 的 Vue 插件共用 `vueuse-color-scheme` 这个 localStorage 键，由插件切换 `<html>` 上的 `.dark`。顶栏只保留移动端的搜索按钮和外观按钮。视觉主题使用 Nuxt UI 的设计 token，通用的运行时 Token 层见下一节。
+
+点击顶栏的滑杆按钮、侧边栏账户菜单中的 `外观与布局…`，或按 `⌥⌘T` / `Ctrl+Alt+T` 都可以打开外观抽屉。
+
+## 设计 Token
+
+通用运行时 Token 定义在 `src/lib/appearance.ts`，由 `src/stores/appearance.ts` 持久化（localStorage 键为 `appearance`），并通过 `src/styles/tokens.css` 映射到 CSS。
+
+| Token            | 可选值                                                                              | 默认值        |
+| ---------------- | ----------------------------------------------------------------------------------- | ------------- |
+| `palette`        | `neutral`、`blue`、`indigo`、`violet`、`emerald`、`cyan`、`amber`、`orange`、`rose` | `neutral`     |
+| `primaryColor`   | `#rrggbb` 或 `null`                                                                 | `null`        |
+| `surface`        | `{ hue: 0–360, strength: 0–1 }`                                                     | `250 / 0.15`  |
+| `accent`         | `{ hue: 0–360, strength: 0–1 }`                                                     | `250 / 0.05`  |
+| `radius`         | `0`–`1.25` rem                                                                      | `0.625` rem   |
+| `border`         | `0`–`1`                                                                             | `0.4`         |
+| `font`           | `geist`、`sans`、`serif`、`mono`                                                    | `geist`       |
+| `fontSize`       | `14`–`17` px                                                                        | `16` px       |
+| `density`        | `comfortable`、`compact`                                                            | `comfortable` |
+| `motion`         | `full`、`reduced`、`auto`                                                           | `full`        |
+| `motionDuration` | `80`–`800` ms                                                                       | `200` ms      |
+| `motionEasing`   | `ease-out`、`ease-in-out`、`linear`、`spring`                                       | `ease-out`    |
+| `pageTransition` | `fade`、`slide`、`scale`、`none`                                                    | `slide`       |
+
+色板映射到 Nuxt UI 的 `--ui-primary`；界面色调与强调色共同推导语义背景、文字与边框的色调，边框强度调整边框对比度。字体映射到 `--font-sans`，密度调整 `--spacing`，动效 Token 驱动页面入场。颜色选择器会设置 `primaryColor`，其浅色与深色色值会先按对比度归一化再提供给 `--ui-primary`，点击预设色板会清除该自定义色。外观抽屉分为 外观 / 布局 / 通用 三个 Tab，可以实时编辑这些 Token、五种一键风格、侧边栏/内容区/顶栏布局、应用名称/副标题、界面区块开关，以及配置 JSON 的导出导入；同样的状态也可以通过 Pinia store 以编程方式修改：
+
+```ts
+const appearance = useAppearanceStore();
+appearance.setPalette("blue");
+appearance.setRadius(0.5);
+```
+
+`vite-plugins/appearance-bootstrap.ts` 会向 `index.html` 注入一段小的同步脚本，在首帧前应用持久化的颜色模式与 Token，避免刷新时出现默认颜色或浅色闪烁。
 
 ## KeepAlive
 

@@ -168,16 +168,51 @@ src/
 ```
 
 - `components/layout/` — Nuxt UI shell: sidebar, header, tabs bar, color mode menu, command palette, footer and error fallbacks
+- `components/appearance/` — appearance slideover shell, its three tabs and shared token controls
 - `composables/` — route loading, scroll restoration and color mode helpers
-- `lib/` — request client, environment, persistence and tab-cache helpers
-- `stores/` — persisted app and layout settings plus session-scoped tabs
+- `lib/` — request client, design token model, environment, persistence and tab-cache helpers
+- `stores/` — persisted app, layout and appearance settings plus session-scoped tabs
 - `router/routes.ts` — route table and page metadata
+- `vite-plugins/appearance-bootstrap.ts` — injects the pre-paint color mode and token bootstrap
+- `.agents/skills/` — project-level UI, interaction and design-system skills locked by `skills-lock.json`
 
 ## Layout and Color Mode
 
-Sidebar position, variant, collapse mode, width and open state live in `stores/layout.ts` and are wired to `USidebar`. App name, tagline and section visibility live in `stores/app.ts`.
+Sidebar position, variant, collapse mode, width and open state live in `stores/layout.ts` and are wired to `USidebar`. App name, tagline and section visibility live in `stores/app.ts`. The `inset` variant is a borderless docked skin with a subtle elevated tint: its header and footer align with the main shell; `floating` keeps the inset card, and its four-side gap is controlled by `floatingGap` (default `1rem`, range `0.5`–`2rem`, shown as 浮动间距 in the layout tab). With a background pattern enabled, the floating variant paints it on the shell canvas behind the sidebar gap and main content while the sidebar card stays opaque. Drag the sidebar edge to adjust `width` in `0.25rem` steps; a plain click still collapses the sidebar. `menuDisplay` controls sidebar menu items: `text` or `icon-text` (default); collapsed sidebars always show icons. Use the sidebar collapse toggle (or ⌘B) for the icon-only rail. Routes marked with `meta.navGroup` become expandable sidebar groups; `/components` is the group overview, `/components/buttons` and `/components/forms` provide the button and form examples, and `/components/buttons/icons` is a third-level nested example.
 
-The header and sidebar footer include a color mode menu for light, dark and system modes. It wraps VueUse's `useColorMode` and shares the `vueuse-color-scheme` localStorage key with Nuxt UI's Vue plugin, which toggles `.dark` on `<html>`. Nuxt UI design tokens drive the visual theme. The previous shadcn-vue runtime appearance panel is not part of this version; palette, typography and radius customization can be rebuilt on Nuxt UI tokens later.
+The sidebar footer is an unauthenticated account menu placeholder. Its dropdown contains a login hint, the appearance slideover entry and the light, dark and system color mode options. The same modes are available in the command palette. It wraps VueUse's `useColorMode` and shares the `vueuse-color-scheme` localStorage key with Nuxt UI's Vue plugin, which toggles `.dark` on `<html>`. The header only keeps the search button on mobile and the appearance button. Nuxt UI design tokens drive the visual theme, and the generic runtime token layer is described below.
+
+Use the sliders button in the header, the `外观与布局…` item in the sidebar account menu, or `⌥⌘T` / `Ctrl+Alt+T` to open the appearance slideover.
+
+## Design Tokens
+
+Generic runtime tokens are defined in `src/lib/appearance.ts`, persisted by `src/stores/appearance.ts` (localStorage key `appearance`) and mapped to CSS in `src/styles/tokens.css`.
+
+| Token            | Values                                                                              | Default       |
+| ---------------- | ----------------------------------------------------------------------------------- | ------------- |
+| `palette`        | `neutral`, `blue`, `indigo`, `violet`, `emerald`, `cyan`, `amber`, `orange`, `rose` | `neutral`     |
+| `primaryColor`   | `#rrggbb` or `null`                                                                 | `null`        |
+| `surface`        | `{ hue: 0–360, strength: 0–1 }`                                                     | `250 / 0.15`  |
+| `accent`         | `{ hue: 0–360, strength: 0–1 }`                                                     | `250 / 0.05`  |
+| `radius`         | `0`–`1.25` rem                                                                      | `0.625` rem   |
+| `border`         | `0`–`1`                                                                             | `0.4`         |
+| `font`           | `geist`, `sans`, `serif`, `mono`                                                    | `geist`       |
+| `fontSize`       | `14`–`17` px                                                                        | `16` px       |
+| `density`        | `comfortable`, `compact`                                                            | `comfortable` |
+| `motion`         | `full`, `reduced`, `auto`                                                           | `full`        |
+| `motionDuration` | `80`–`800` ms                                                                       | `200` ms      |
+| `motionEasing`   | `ease-out`, `ease-in-out`, `linear`, `spring`                                       | `ease-out`    |
+| `pageTransition` | `fade`, `slide`, `scale`, `none`                                                    | `slide`       |
+
+Palette maps to Nuxt UI's `--ui-primary`; surface/accent derive the semantic background, text and border tints together, and border strength adjusts border contrast. Font maps to `--font-sans`, density adjusts `--spacing`, and motion tokens drive page transitions. The color picker sets `primaryColor`; its light and dark variants are normalized for contrast before feeding `--ui-primary`, and selecting a preset palette clears it. The appearance slideover is split into 外观 / 布局 / 通用 tabs. It exposes all of these tokens, five style presets, sidebar/content/header layout options, app name/tagline and section visibility toggles, plus JSON config export/import. The same state is available programmatically through the Pinia store:
+
+```ts
+const appearance = useAppearanceStore();
+appearance.setPalette("blue");
+appearance.setRadius(0.5);
+```
+
+`vite-plugins/appearance-bootstrap.ts` injects a small synchronous script into `index.html` that applies persisted color mode and token values before first paint, avoiding a flash of default colors or light mode on reload.
 
 ## KeepAlive
 
