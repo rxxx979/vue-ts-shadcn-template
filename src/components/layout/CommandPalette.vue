@@ -39,7 +39,6 @@ const groups = computed(() => [
     items: navigation.map((entry) => ({
       label: entry.title,
       icon: entry.icon,
-      description: entry.path === "/" ? undefined : entry.path,
       onSelect: (): void => {
         close();
         void router.push(entry.path);

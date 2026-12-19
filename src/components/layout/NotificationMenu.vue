@@ -15,32 +15,7 @@ interface NotificationItem {
   readonly to: string;
 }
 
-const NOTIFICATIONS: readonly NotificationItem[] = [
-  {
-    id: "icons",
-    title: "按钮示例已更新",
-    description: "新增图标按钮的第三级示例。",
-    time: "刚刚",
-    icon: "i-lucide-shapes",
-    to: "/components/buttons/icons",
-  },
-  {
-    id: "forms",
-    title: "表单控件示例",
-    description: "输入框、选择器、滑块和开关。",
-    time: "10 分钟前",
-    icon: "i-lucide-form-input",
-    to: "/components/forms",
-  },
-  {
-    id: "overview",
-    title: "组件概览",
-    description: "查看按钮与表单示例页。",
-    time: "昨天",
-    icon: "i-lucide-component",
-    to: "/components",
-  },
-];
+const NOTIFICATIONS: readonly NotificationItem[] = [];
 
 const open = ref(false);
 const readIds = useLocalStorage<string[]>("notifications-read", []);
@@ -94,7 +69,7 @@ const markAllRead = (): void => {
           />
         </div>
 
-        <ul class="divide-default max-h-96 divide-y overflow-y-auto">
+        <ul v-if="NOTIFICATIONS.length > 0" class="divide-default max-h-96 divide-y overflow-y-auto">
           <li v-for="item in NOTIFICATIONS" :key="item.id">
             <RouterLink
               :to="item.to"
@@ -121,6 +96,7 @@ const markAllRead = (): void => {
             </RouterLink>
           </li>
         </ul>
+        <p v-else class="text-muted px-3 py-8 text-center text-sm">暂无通知</p>
       </div>
     </template>
   </UPopover>
