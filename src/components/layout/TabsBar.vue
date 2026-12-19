@@ -1,5 +1,8 @@
 <script setup lang="ts">
+import type { ContextMenuItem } from "@nuxt/ui/components/ContextMenu.vue";
+
 import UButton from "@nuxt/ui/components/Button.vue";
+import UContextMenu from "@nuxt/ui/components/ContextMenu.vue";
 import UIcon from "@nuxt/ui/components/Icon.vue";
 import { computed, nextTick, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
@@ -12,8 +15,16 @@ const tabsStore = useTabsStore();
 
 const scroller = ref<HTMLElement | null>(null);
 const dragging = ref<string | null>(null);
+const menuTargetPath = ref<string | null>(null);
 
 const tabs = computed(() => tabsStore.tabs);
+
+const menuTab = computed(
+  () =>
+    tabs.value.find((tab) => tab.path === menuTargetPath.value)
+    ?? tabs.value.find((tab) => tab.path === route.path)
+    ?? null,
+);
 
 tabsStore.syncTitles((path) => {
   const resolved = router.resolve(path);
@@ -62,6 +73,84 @@ const closeOthers = (path: string): void => {
 };
 
 /**
+ * 关闭当前标签某一侧的标签
+ *
+ * @param path - 作为基准的标签路径
+ * @param side - 关闭左侧或右侧
+ */
+const closeSide = (path: string, side: "left" | "right"): void => {
+  const index = tabs.value.findIndex((tab) => tab.path === path);
+  if (index === -1) return;
+
+  const sideTabs = side === "left" ? tabs.value.slice(0, index) : tabs.value.slice(index + 1);
+  for (const tab of sideTabs.filter((item) => !item.affix)) {
+    tabsStore.closeTab(tab.path);
+  }
+
+  if (tabsStore.activePath !== route.path) void router.push(tabsStore.activePath);
+};
+
+/**
+ * 关闭全部可关闭标签
+ */
+const closeAllTabs = (): void => {
+  tabsStore.closeAll();
+  if (tabsStore.activePath !== route.path) void router.push(tabsStore.activePath);
+};
+
+/**
+ * 记录右键点击的标签，并让空白处回落到当前标签
+ *
+ * @param event - 右键菜单事件
+ */
+const onTabsContextMenu = (event: MouseEvent): void => {
+  const target = event.target;
+  const tab = target instanceof Element ? target.closest<HTMLElement>("[data-tab][data-path]") : null;
+  menuTargetPath.value = tab?.dataset.path ?? route.path;
+};
+
+const menuItems = computed<ContextMenuItem[]>(() => {
+  const tab = menuTab.value;
+  if (tab === null) return [];
+
+  const index = tabs.value.findIndex((item) => item.path === tab.path);
+  const closable = tabs.value.filter((item) => !item.affix);
+  const hasLeftClosable = tabs.value.slice(0, index).some((item) => !item.affix);
+  const hasRightClosable = tabs.value.slice(index + 1).some((item) => !item.affix);
+
+  return [
+    { label: "刷新", icon: "i-lucide-refresh-cw", onSelect: (): void => void refresh(tab.path) },
+    { type: "separator" },
+    { label: "关闭", icon: "i-lucide-x", disabled: tab.affix, onSelect: (): void => close(tab.path) },
+    {
+      label: "关闭其他",
+      icon: "i-lucide-list-x",
+      disabled: !closable.some((item) => item.path !== tab.path),
+      onSelect: (): void => closeOthers(tab.path),
+    },
+    {
+      label: "关闭左侧",
+      icon: "i-lucide-arrow-left-to-line",
+      disabled: !hasLeftClosable,
+      onSelect: (): void => closeSide(tab.path, "left"),
+    },
+    {
+      label: "关闭右侧",
+      icon: "i-lucide-arrow-right-to-line",
+      disabled: !hasRightClosable,
+      onSelect: (): void => closeSide(tab.path, "right"),
+    },
+    { type: "separator" },
+    {
+      label: "关闭全部",
+      icon: "i-lucide-circle-x",
+      disabled: closable.length === 0,
+      onSelect: closeAllTabs,
+    },
+  ];
+});
+
+/**
  * 在标签栏空白处放下：移动到末尾
  */
 const onBarDrop = (): void => {
@@ -107,43 +196,53 @@ watch(
     @dragover.prevent
     @drop.prevent="onBarDrop"
   >
-    <div ref="scroller" class="no-scrollbar flex min-w-0 flex-1 items-center overflow-x-auto">
-      <TransitionGroup name="tab-move" tag="div" role="tablist" class="flex items-center">
-        <div
-          v-for="tab in tabs"
-          :key="tab.path"
-          data-tab
-          :data-active="tab.path === route.path"
-          role="tab"
-          :aria-selected="tab.path === route.path"
-          tabindex="0"
-          :draggable="true"
-          :class="[
-            'group text-muted hover:text-highlighted data-[active=true]:text-highlighted data-[active=true]:border-primary relative flex h-10 shrink-0 cursor-pointer items-center gap-1.5 border-b-2 border-transparent px-3 text-xs font-medium transition-colors select-none',
-            dragging === tab.path ? 'opacity-40' : '',
-          ]"
-          @click="activate(tab.path)"
-          @keydown.enter.prevent="activate(tab.path)"
-          @keydown.space.prevent="activate(tab.path)"
-          @dragstart="dragging = tab.path"
-          @dragenter.prevent="onDragEnter($event, tab.path)"
-          @dragover.prevent
-          @drop.prevent.stop="dragging = null"
-          @dragend="dragging = null"
-        >
-          <span class="max-w-44 truncate">{{ tab.title }}</span>
-          <button
-            v-if="!tab.affix"
-            type="button"
-            class="text-muted hover:bg-elevated hover:text-highlighted flex size-4 items-center justify-center rounded-sm opacity-60 transition-opacity group-hover:opacity-100"
-            :aria-label="`关闭 ${tab.title}`"
-            @click.stop="close(tab.path)"
+    <UContextMenu :items="menuItems">
+      <div
+        ref="scroller"
+        class="no-scrollbar flex min-w-0 flex-1 items-center overflow-x-auto"
+        @contextmenu.capture="onTabsContextMenu"
+      >
+        <TransitionGroup name="tab-move" tag="div" role="tablist" class="flex items-center">
+          <div
+            v-for="tab in tabs"
+            :key="tab.path"
+            data-tab
+            :data-path="tab.path"
+            :data-active="tab.path === route.path"
+            role="tab"
+            :aria-selected="tab.path === route.path"
+            tabindex="0"
+            :draggable="true"
+            :class="[
+              'group relative flex h-10 shrink-0 cursor-pointer items-center gap-1.5 border-b-[3px] border-transparent px-3 text-xs font-medium text-muted transition-colors select-none hover:text-highlighted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary data-[active=true]:rounded-t-[6px] data-[active=true]:border-primary data-[active=true]:bg-primary/10 data-[active=true]:text-primary data-[active=true]:hover:text-primary',
+              dragging === tab.path ? 'opacity-40' : '',
+            ]"
+            @click="activate(tab.path)"
+            @keydown.enter.prevent="activate(tab.path)"
+            @keydown.space.prevent="activate(tab.path)"
+            @dragstart="dragging = tab.path"
+            @dragenter.prevent="onDragEnter($event, tab.path)"
+            @dragover.prevent
+            @drop.prevent.stop="dragging = null"
+            @dragend="dragging = null"
           >
-            <UIcon name="i-lucide-x" class="size-3" />
-          </button>
-        </div>
-      </TransitionGroup>
-    </div>
+            <span class="max-w-44 truncate">{{ tab.title }}</span>
+            <button
+              v-if="!tab.affix"
+              type="button"
+              :class="[
+                'text-muted hover:bg-elevated hover:text-highlighted flex size-4 items-center justify-center rounded-sm transition-opacity',
+                tab.path === route.path ? 'opacity-80' : 'opacity-50 group-hover:opacity-100',
+              ]"
+              :aria-label="`关闭 ${tab.title}`"
+              @click.stop="close(tab.path)"
+            >
+              <UIcon name="i-lucide-x" class="size-3" />
+            </button>
+          </div>
+        </TransitionGroup>
+      </div>
+    </UContextMenu>
 
     <div class="flex shrink-0 items-center gap-0.5">
       <UButton
