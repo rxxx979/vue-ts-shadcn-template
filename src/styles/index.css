@@ -121,6 +121,14 @@ aside[data-variant="floating"] [data-slot="container"][data-state="collapsed"] {
   background-size: 100% 100%;
 }
 
+/* 暗色下收敛主色光晕，避免大块紫色雾层盖住顶栏和侧栏 */
+html.dark [data-glass] {
+  --app-glass-shell-image:
+    radial-gradient(60% 50% at 8% 0%, color-mix(in oklab, var(--ui-primary) 6%, transparent), transparent 72%),
+    radial-gradient(45% 45% at 100% 0%, color-mix(in oklab, var(--ui-primary) 3%, transparent), transparent 72%),
+    linear-gradient(to bottom, color-mix(in oklab, var(--ui-bg-elevated) 30%, transparent), transparent 70%);
+}
+
 /* 顶栏磨砂玻璃 */
 .glass-header {
   border: 1px solid color-mix(in oklab, var(--ui-bg) 55%, transparent);
@@ -134,9 +142,19 @@ aside[data-variant="floating"] [data-slot="container"][data-state="collapsed"] {
   backdrop-filter: blur(24px) saturate(180%);
 }
 
+html.dark .glass-header {
+  border-color: color-mix(in oklab, var(--ui-border) 75%, transparent);
+  background-color: color-mix(in oklab, var(--ui-bg) 68%, transparent);
+  background-image: linear-gradient(to bottom, color-mix(in oklab, white 5%, transparent), transparent 70%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, white 8%, transparent),
+    0 18px 40px -24px color-mix(in oklab, black 70%, transparent);
+}
+
 /* 标签栏并入玻璃栈，避免单独一条白带把玻璃截断 */
 .glass-chrome [data-tabs-bar] {
   background-color: color-mix(in oklab, var(--ui-bg-elevated) 35%, transparent);
+  border-top: 1px solid var(--ui-border);
   border-bottom-width: 0;
 }
 
