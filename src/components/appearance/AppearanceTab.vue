@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import UButton from "@nuxt/ui/components/Button.vue";
+import UCollapsible from "@nuxt/ui/components/Collapsible.vue";
 import UColorPicker from "@nuxt/ui/components/ColorPicker.vue";
 import UPopover from "@nuxt/ui/components/Popover.vue";
 import { computed } from "vue";
@@ -31,6 +32,23 @@ const MODE_OPTIONS: ReadonlyArray<AppearanceOption<ColorModePreference>> = [
 ];
 
 const modePreference = computed<ColorModePreference>(() => colorMode.preference.value);
+
+const activeStyle = computed<string | null>(() => {
+  const match = STYLE_PRESETS.find(
+    ({ config }) =>
+      config.radius === appearance.radius
+      && config.border === appearance.border
+      && config.font === appearance.font
+      && config.fontSize === appearance.fontSize
+      && config.motion === appearance.motion
+      && config.surface.hue === appearance.surface.hue
+      && config.surface.strength === appearance.surface.strength
+      && config.accent.hue === appearance.accent.hue
+      && config.accent.strength === appearance.accent.strength,
+  );
+
+  return match?.id ?? null;
+});
 
 const pickerColor = computed<string>(
   () =>
@@ -69,9 +87,9 @@ const onColorPickerChange = (value: string | undefined): void => {
 </script>
 
 <template>
-  <div class="flex flex-col gap-7">
+  <div class="divide-default flex flex-col divide-y [&>*]:py-3.5 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0">
     <section class="space-y-5">
-      <h3 class="text-muted text-xs font-semibold">颜色</h3>
+      <h3 class="text-highlighted text-sm font-semibold">颜色</h3>
 
       <div class="space-y-2">
         <p class="text-muted text-xs">颜色模式</p>
@@ -84,7 +102,7 @@ const onColorPickerChange = (value: string | undefined): void => {
 
       <div class="space-y-2">
         <div class="flex items-center justify-between gap-2">
-          <p class="text-muted text-xs">品牌色板</p>
+          <p class="text-muted text-xs">品牌色</p>
           <UPopover :content="{ side: 'left', align: 'center', collisionPadding: 12 }">
             <UButton label="自定义颜色" color="neutral" variant="outline" size="sm">
               <template #leading>
@@ -148,84 +166,24 @@ const onColorPickerChange = (value: string | undefined): void => {
       </div>
 
       <div class="space-y-2">
-        <p class="text-muted text-xs">一键风格</p>
+        <p class="text-muted text-xs">预设风格</p>
         <div class="flex flex-wrap gap-1.5">
           <UButton
             v-for="style in STYLE_PRESETS"
             :key="style.id"
             size="sm"
-            color="neutral"
-            variant="outline"
+            :aria-pressed="activeStyle === style.id"
+            :color="activeStyle === style.id ? 'primary' : 'neutral'"
+            :variant="activeStyle === style.id ? 'solid' : 'outline'"
             :label="style.label"
             @click="appearance.applyStyle(style.id)"
-          />
-        </div>
-      </div>
-
-      <div class="grid gap-5 sm:grid-cols-2">
-        <div class="space-y-3">
-          <div class="flex items-center justify-between">
-            <span class="text-muted text-xs">界面色调</span>
-            <span
-              class="ring-default inline-block size-3 rounded-full ring-1"
-              :style="{ backgroundColor: surfaceSwatch }"
-            />
-          </div>
-          <TokenSlider
-            label="色相"
-            aria-label="界面色调色相"
-            :display="`${appearance.surface.hue}°`"
-            :model-value="appearance.surface.hue"
-            :min="0"
-            :max="360"
-            :step="1"
-            @update:model-value="setSurfaceHue"
-          />
-          <TokenSlider
-            label="强度"
-            aria-label="界面色调强度"
-            :display="`${Math.round(appearance.surface.strength * 100)}%`"
-            :model-value="appearance.surface.strength"
-            :min="0"
-            :max="1"
-            :step="0.01"
-            @update:model-value="setSurfaceStrength"
-          />
-        </div>
-        <div class="space-y-3">
-          <div class="flex items-center justify-between">
-            <span class="text-muted text-xs">强调色</span>
-            <span
-              class="ring-default inline-block size-3 rounded-full ring-1"
-              :style="{ backgroundColor: accentSwatch }"
-            />
-          </div>
-          <TokenSlider
-            label="色相"
-            aria-label="强调色色相"
-            :display="`${appearance.accent.hue}°`"
-            :model-value="appearance.accent.hue"
-            :min="0"
-            :max="360"
-            :step="1"
-            @update:model-value="setAccentHue"
-          />
-          <TokenSlider
-            label="强度"
-            aria-label="强调色强度"
-            :display="`${Math.round(appearance.accent.strength * 100)}%`"
-            :model-value="appearance.accent.strength"
-            :min="0"
-            :max="1"
-            :step="0.01"
-            @update:model-value="setAccentStrength"
           />
         </div>
       </div>
     </section>
 
     <section class="space-y-5">
-      <h3 class="text-muted text-xs font-semibold">形状与排版</h3>
+      <h3 class="text-highlighted text-sm font-semibold">形状与文字</h3>
       <TokenSlider
         label="圆角"
         :display="`${appearance.radius.toFixed(3)} rem`"
@@ -235,15 +193,6 @@ const onColorPickerChange = (value: string | undefined): void => {
         :step="0.025"
         @update:model-value="appearance.setRadius"
       />
-      <TokenSlider
-        label="边框强度"
-        :display="appearance.border.toFixed(2)"
-        :model-value="appearance.border"
-        :min="0"
-        :max="1"
-        :step="0.05"
-        @update:model-value="appearance.setBorder"
-      />
       <div class="space-y-2">
         <p class="text-muted text-xs">字体</p>
         <SegmentedControl
@@ -252,15 +201,6 @@ const onColorPickerChange = (value: string | undefined): void => {
           @update:model-value="appearance.setFont"
         />
       </div>
-      <TokenSlider
-        label="根字号"
-        :display="`${appearance.fontSize} px`"
-        :model-value="appearance.fontSize"
-        :min="14"
-        :max="17"
-        :step="1"
-        @update:model-value="appearance.setFontSize"
-      />
       <div class="space-y-2">
         <p class="text-muted text-xs">密度</p>
         <SegmentedControl
@@ -272,40 +212,138 @@ const onColorPickerChange = (value: string | undefined): void => {
     </section>
 
     <section class="space-y-5">
-      <h3 class="text-muted text-xs font-semibold">动效</h3>
+      <h3 class="text-highlighted text-sm font-semibold">动画</h3>
       <div class="space-y-2">
-        <p class="text-muted text-xs">模式</p>
+        <p class="text-muted text-xs">动画效果</p>
         <SegmentedControl
           :model-value="appearance.motion"
           :options="MOTION_OPTIONS"
           @update:model-value="appearance.setMotion"
         />
       </div>
-      <TokenSlider
-        label="动效时长"
-        :display="`${appearance.motionDuration} ms`"
-        :model-value="appearance.motionDuration"
-        :min="80"
-        :max="800"
-        :step="20"
-        @update:model-value="appearance.setMotionDuration"
-      />
-      <div class="space-y-2">
-        <p class="text-muted text-xs">缓动</p>
-        <SegmentedControl
-          :model-value="appearance.motionEasing"
-          :options="EASING_OPTIONS"
-          @update:model-value="appearance.setMotionEasing"
-        />
-      </div>
-      <div class="space-y-2">
-        <p class="text-muted text-xs">页面入场</p>
-        <SegmentedControl
-          :model-value="appearance.pageTransition"
-          :options="TRANSITION_OPTIONS"
-          @update:model-value="appearance.setPageTransition"
-        />
-      </div>
+    </section>
+
+    <section class="space-y-3">
+      <UCollapsible>
+        <template #default="{ open }">
+          <UButton
+            color="neutral"
+            variant="ghost"
+            block
+            class="justify-between px-0"
+            :trailing-icon="open ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
+          >
+            <span class="text-highlighted text-sm font-semibold">高级设置</span>
+          </UButton>
+        </template>
+        <template #content>
+          <div class="space-y-5 pt-3">
+            <div class="grid gap-5 sm:grid-cols-2">
+              <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-muted text-xs">界面底色</span>
+                  <span
+                    class="ring-default inline-block size-3 rounded-full ring-1"
+                    :style="{ backgroundColor: surfaceSwatch }"
+                  />
+                </div>
+                <TokenSlider
+                  label="颜色"
+                  aria-label="界面底色颜色"
+                  :display="`${appearance.surface.hue}°`"
+                  :model-value="appearance.surface.hue"
+                  :min="0"
+                  :max="360"
+                  :step="1"
+                  @update:model-value="setSurfaceHue"
+                />
+                <TokenSlider
+                  label="浓淡"
+                  aria-label="界面底色浓淡"
+                  :display="`${Math.round(appearance.surface.strength * 100)}%`"
+                  :model-value="appearance.surface.strength"
+                  :min="0"
+                  :max="1"
+                  :step="0.01"
+                  @update:model-value="setSurfaceStrength"
+                />
+              </div>
+              <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-muted text-xs">强调色</span>
+                  <span
+                    class="ring-default inline-block size-3 rounded-full ring-1"
+                    :style="{ backgroundColor: accentSwatch }"
+                  />
+                </div>
+                <TokenSlider
+                  label="颜色"
+                  aria-label="强调色颜色"
+                  :display="`${appearance.accent.hue}°`"
+                  :model-value="appearance.accent.hue"
+                  :min="0"
+                  :max="360"
+                  :step="1"
+                  @update:model-value="setAccentHue"
+                />
+                <TokenSlider
+                  label="浓淡"
+                  aria-label="强调色浓淡"
+                  :display="`${Math.round(appearance.accent.strength * 100)}%`"
+                  :model-value="appearance.accent.strength"
+                  :min="0"
+                  :max="1"
+                  :step="0.01"
+                  @update:model-value="setAccentStrength"
+                />
+              </div>
+            </div>
+            <TokenSlider
+              label="边框明显度"
+              :display="appearance.border.toFixed(2)"
+              :model-value="appearance.border"
+              :min="0"
+              :max="1"
+              :step="0.05"
+              @update:model-value="appearance.setBorder"
+            />
+            <TokenSlider
+              label="基础字号"
+              :display="`${appearance.fontSize} px`"
+              :model-value="appearance.fontSize"
+              :min="14"
+              :max="17"
+              :step="1"
+              @update:model-value="appearance.setFontSize"
+            />
+            <TokenSlider
+              label="动画时长"
+              :display="`${appearance.motionDuration} ms`"
+              :model-value="appearance.motionDuration"
+              :min="80"
+              :max="800"
+              :step="20"
+              @update:model-value="appearance.setMotionDuration"
+            />
+            <div class="space-y-2">
+              <p class="text-muted text-xs">速度曲线</p>
+              <SegmentedControl
+                :model-value="appearance.motionEasing"
+                :options="EASING_OPTIONS"
+                @update:model-value="appearance.setMotionEasing"
+              />
+            </div>
+            <div class="space-y-2">
+              <p class="text-muted text-xs">页面切换</p>
+              <SegmentedControl
+                :model-value="appearance.pageTransition"
+                :options="TRANSITION_OPTIONS"
+                @update:model-value="appearance.setPageTransition"
+              />
+            </div>
+          </div>
+        </template>
+      </UCollapsible>
     </section>
   </div>
 </template>
