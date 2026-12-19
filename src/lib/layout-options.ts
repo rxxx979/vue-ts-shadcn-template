@@ -1,7 +1,6 @@
 import type { TokenDensity } from "@/lib/appearance";
 import type { AppearanceOption } from "@/lib/appearance-options";
 import type {
-  ContentPadding,
   ContentWidth,
   HeaderHeight,
   HeaderStyle,
@@ -23,13 +22,13 @@ export const VARIANT_OPTIONS: ReadonlyArray<AppearanceOption<SidebarVariant>> = 
 ];
 
 export const COLLAPSIBLE_OPTIONS: ReadonlyArray<AppearanceOption<SidebarCollapsible>> = [
-  { value: "icon", label: "图标" },
-  { value: "offcanvas", label: "抽屉" },
+  { value: "icon", label: "只显示图标" },
+  { value: "offcanvas", label: "完全收起" },
 ];
 
 export const MENU_DISPLAY_OPTIONS: ReadonlyArray<AppearanceOption<MenuDisplay>> = [
-  { value: "text", label: "文本菜单" },
-  { value: "icon-text", label: "图标 + 文本" },
+  { value: "text", label: "仅文字" },
+  { value: "icon-text", label: "图标和文字" },
 ];
 
 export const SHELL_LAYOUT_OPTIONS: ReadonlyArray<AppearanceOption<ShellLayout>> = [
@@ -42,7 +41,7 @@ export type LayoutScale = "compact" | "standard" | "relaxed";
 export interface LayoutScalePreset extends AppearanceOption<LayoutScale> {
   readonly width: number;
   readonly headerHeight: HeaderHeight;
-  readonly contentPadding: ContentPadding;
+  readonly contentPadding: number;
   readonly density: TokenDensity;
 }
 
@@ -52,7 +51,7 @@ export const LAYOUT_SCALE_PRESETS: readonly LayoutScalePreset[] = [
     label: "紧凑",
     width: 14,
     headerHeight: "compact",
-    contentPadding: "normal",
+    contentPadding: 16,
     density: "compact",
   },
   {
@@ -60,7 +59,7 @@ export const LAYOUT_SCALE_PRESETS: readonly LayoutScalePreset[] = [
     label: "标准",
     width: 16,
     headerHeight: "standard",
-    contentPadding: "normal",
+    contentPadding: 16,
     density: "comfortable",
   },
   {
@@ -68,7 +67,7 @@ export const LAYOUT_SCALE_PRESETS: readonly LayoutScalePreset[] = [
     label: "宽松",
     width: 18,
     headerHeight: "standard",
-    contentPadding: "wide",
+    contentPadding: 24,
     density: "comfortable",
   },
 ];
@@ -81,14 +80,8 @@ export const STICKY_HEADER_OPTIONS: ReadonlyArray<AppearanceOption<"fixed" | "sc
 ];
 
 export const CONTENT_WIDTH_OPTIONS: ReadonlyArray<AppearanceOption<ContentWidth>> = [
-  { value: "fluid", label: "流式" },
-  { value: "boxed", label: "盒式" },
-];
-
-export const CONTENT_PADDING_OPTIONS: ReadonlyArray<AppearanceOption<ContentPadding>> = [
-  { value: "none", label: "无" },
-  { value: "normal", label: "常规" },
-  { value: "wide", label: "宽" },
+  { value: "fluid", label: "全宽" },
+  { value: "boxed", label: "固定宽度" },
 ];
 
 export const HEADER_STYLE_OPTIONS: ReadonlyArray<AppearanceOption<HeaderStyle>> = [

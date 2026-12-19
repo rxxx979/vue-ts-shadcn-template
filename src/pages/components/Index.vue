@@ -1,28 +1,42 @@
 <script setup lang="ts">
-import UIcon from "@nuxt/ui/components/Icon.vue";
-import { RouterLink } from "vue-router";
+import UPage from "@nuxt/ui/components/Page.vue";
+import UPageBody from "@nuxt/ui/components/PageBody.vue";
+import UPageCard from "@nuxt/ui/components/PageCard.vue";
+import UPageGrid from "@nuxt/ui/components/PageGrid.vue";
+import UPageHeader from "@nuxt/ui/components/PageHeader.vue";
+
+import { useAppStore } from "@/stores/app";
+
+const app = useAppStore();
 
 const entries = [
-  { to: "/components/buttons", icon: "i-lucide-mouse-pointer-click", label: "按钮" },
-  { to: "/components/forms", icon: "i-lucide-form-input", label: "表单" },
+  {
+    to: "/components/buttons",
+    icon: "i-lucide-mouse-pointer-click",
+    label: "按钮",
+  },
+  {
+    to: "/components/forms",
+    icon: "i-lucide-form-input",
+    label: "表单",
+  },
 ];
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
-    <h1 class="text-highlighted text-xl font-semibold">组件</h1>
-
-    <div class="divide-default border-default divide-y overflow-hidden rounded-lg border">
-      <RouterLink
-        v-for="entry in entries"
-        :key="entry.to"
-        :to="entry.to"
-        class="text-highlighted hover:bg-elevated flex items-center gap-3 px-4 py-3 text-sm font-medium transition-colors"
-      >
-        <UIcon :name="entry.icon" class="text-muted size-4 shrink-0" />
-        <span>{{ entry.label }}</span>
-        <UIcon name="i-lucide-arrow-right" class="text-muted ms-auto size-4 shrink-0" />
-      </RouterLink>
-    </div>
-  </div>
+  <UPage>
+    <UPageHeader v-if="app.showPageHeader" title="组件" />
+    <UPageBody>
+      <UPageGrid class="lg:grid-cols-2">
+        <UPageCard
+          v-for="entry in entries"
+          :key="entry.to"
+          :icon="entry.icon"
+          :title="entry.label"
+          :to="entry.to"
+          orientation="horizontal"
+        />
+      </UPageGrid>
+    </UPageBody>
+  </UPage>
 </template>

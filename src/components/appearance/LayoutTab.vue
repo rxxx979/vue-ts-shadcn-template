@@ -1,11 +1,11 @@
 <script setup lang="ts">
+import USwitch from "@nuxt/ui/components/Switch.vue";
 import { computed } from "vue";
 
 import SegmentedControl from "@/components/appearance/SegmentedControl.vue";
 import TokenSlider from "@/components/appearance/TokenSlider.vue";
 import {
   COLLAPSIBLE_OPTIONS,
-  CONTENT_PADDING_OPTIONS,
   CONTENT_WIDTH_OPTIONS,
   HEADER_HEIGHT_OPTIONS,
   HEADER_STYLE_OPTIONS,
@@ -17,11 +17,13 @@ import {
   STICKY_HEADER_OPTIONS,
   VARIANT_OPTIONS,
 } from "@/lib/layout-options";
+import { useAppStore } from "@/stores/app";
 import { useAppearanceStore } from "@/stores/appearance";
 import { useLayoutStore } from "@/stores/layout";
 
 import type { LayoutScale } from "@/lib/layout-options";
 
+const app = useAppStore();
 const appearance = useAppearanceStore();
 const layout = useLayoutStore();
 
@@ -56,19 +58,19 @@ const setStickyHeader = (value: "fixed" | "scroll"): void => {
 </script>
 
 <template>
-  <div class="flex flex-col gap-5">
+  <div class="divide-default flex flex-col divide-y [&>*]:py-3.5 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0">
     <section class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
       <div class="flex items-center gap-2">
-        <h3 class="text-muted text-xs font-semibold">界面尺度</h3>
+        <h3 class="text-highlighted text-sm font-semibold">界面大小</h3>
         <span v-if="currentScale === 'custom'" class="text-muted text-[11px]">自定义</span>
       </div>
       <SegmentedControl :model-value="currentScale" :options="LAYOUT_SCALE_OPTIONS" @update:model-value="applyScale" />
     </section>
 
     <section class="space-y-3">
-      <h3 class="text-muted text-xs font-semibold">外壳</h3>
+      <h3 class="text-highlighted text-sm font-semibold">整体布局</h3>
       <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
-        <p class="text-muted shrink-0 text-xs">布局</p>
+        <p class="text-muted shrink-0 text-xs">方式</p>
         <SegmentedControl
           :model-value="layout.shellLayout"
           :options="SHELL_LAYOUT_OPTIONS"
@@ -77,7 +79,7 @@ const setStickyHeader = (value: "fixed" | "scroll"): void => {
       </div>
       <TokenSlider
         v-if="layout.shellLayout === 'floating'"
-        label="间隙"
+        label="卡片间距"
         :display="`${layout.floatingGap} rem`"
         :model-value="layout.floatingGap"
         :min="0.5"
@@ -88,9 +90,9 @@ const setStickyHeader = (value: "fixed" | "scroll"): void => {
     </section>
 
     <section class="space-y-3">
-      <h3 class="text-muted text-xs font-semibold">顶栏</h3>
+      <h3 class="text-highlighted text-sm font-semibold">顶栏</h3>
       <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
-        <p class="text-muted shrink-0 text-xs">材质</p>
+        <p class="text-muted shrink-0 text-xs">样式</p>
         <SegmentedControl
           :model-value="layout.headerStyle"
           :options="HEADER_STYLE_OPTIONS"
@@ -106,7 +108,7 @@ const setStickyHeader = (value: "fixed" | "scroll"): void => {
         />
       </div>
       <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
-        <p class="text-muted shrink-0 text-xs">滚动行为</p>
+        <p class="text-muted shrink-0 text-xs">滚动时</p>
         <SegmentedControl
           :model-value="stickyHeaderValue"
           :options="STICKY_HEADER_OPTIONS"
@@ -116,7 +118,7 @@ const setStickyHeader = (value: "fixed" | "scroll"): void => {
     </section>
 
     <section class="space-y-3">
-      <h3 class="text-muted text-xs font-semibold">侧边栏</h3>
+      <h3 class="text-highlighted text-sm font-semibold">侧边栏</h3>
       <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
         <p class="text-muted shrink-0 text-xs">位置</p>
         <SegmentedControl :model-value="layout.side" :options="SIDE_OPTIONS" @update:model-value="layout.setSide" />
@@ -125,7 +127,7 @@ const setStickyHeader = (value: "fixed" | "scroll"): void => {
         v-if="layout.shellLayout !== 'floating'"
         class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5"
       >
-        <p class="text-muted shrink-0 text-xs">变体</p>
+        <p class="text-muted shrink-0 text-xs">样式</p>
         <SegmentedControl
           :model-value="layout.variant"
           :options="VARIANT_OPTIONS"
@@ -133,7 +135,7 @@ const setStickyHeader = (value: "fixed" | "scroll"): void => {
         />
       </div>
       <TokenSlider
-        label="展开宽度"
+        label="宽度"
         :display="`${layout.width} rem`"
         :model-value="layout.width"
         :min="14"
@@ -142,7 +144,7 @@ const setStickyHeader = (value: "fixed" | "scroll"): void => {
         @update:model-value="layout.setWidth"
       />
       <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
-        <p class="text-muted shrink-0 text-xs">折叠方式</p>
+        <p class="text-muted shrink-0 text-xs">收起方式</p>
         <SegmentedControl
           :model-value="layout.collapsible"
           :options="COLLAPSIBLE_OPTIONS"
@@ -150,7 +152,7 @@ const setStickyHeader = (value: "fixed" | "scroll"): void => {
         />
       </div>
       <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
-        <p class="text-muted shrink-0 text-xs">菜单项</p>
+        <p class="text-muted shrink-0 text-xs">菜单显示</p>
         <SegmentedControl
           :model-value="layout.menuDisplay"
           :options="MENU_DISPLAY_OPTIONS"
@@ -160,7 +162,7 @@ const setStickyHeader = (value: "fixed" | "scroll"): void => {
     </section>
 
     <section class="space-y-3">
-      <h3 class="text-muted text-xs font-semibold">内容区</h3>
+      <h3 class="text-highlighted text-sm font-semibold">内容区</h3>
       <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
         <p class="text-muted shrink-0 text-xs">宽度</p>
         <SegmentedControl
@@ -169,13 +171,60 @@ const setStickyHeader = (value: "fixed" | "scroll"): void => {
           @update:model-value="layout.setContentWidth"
         />
       </div>
-      <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
-        <p class="text-muted shrink-0 text-xs">内边距</p>
-        <SegmentedControl
-          :model-value="layout.contentPadding"
-          :options="CONTENT_PADDING_OPTIONS"
-          @update:model-value="layout.setContentPadding"
-        />
+      <TokenSlider
+        label="留白"
+        :display="`${layout.contentPadding}px`"
+        :model-value="layout.contentPadding"
+        :min="8"
+        :max="32"
+        :step="2"
+        @update:model-value="layout.setContentPadding"
+      />
+    </section>
+
+    <section class="space-y-3">
+      <h3 class="text-highlighted text-sm font-semibold">页面显示</h3>
+      <div class="grid gap-x-4 gap-y-2 sm:grid-cols-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs">页面标题</span>
+          <USwitch
+            aria-label="页面标题"
+            :model-value="app.showPageHeader"
+            @update:model-value="(value) => app.setShowPageHeader(Boolean(value))"
+          />
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs">顶部路径</span>
+          <USwitch
+            aria-label="顶部路径"
+            :model-value="app.showBreadcrumb"
+            @update:model-value="(value) => app.setShowBreadcrumb(Boolean(value))"
+          />
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs">页面标签</span>
+          <USwitch
+            aria-label="页面标签"
+            :model-value="app.showTabs"
+            @update:model-value="(value) => app.setShowTabs(Boolean(value))"
+          />
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs">页脚</span>
+          <USwitch
+            aria-label="页脚"
+            :model-value="app.showFooter"
+            @update:model-value="(value) => app.setShowFooter(Boolean(value))"
+          />
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs">侧边栏底部</span>
+          <USwitch
+            aria-label="侧边栏底部"
+            :model-value="app.showSidebarFooter"
+            @update:model-value="(value) => app.setShowSidebarFooter(Boolean(value))"
+          />
+        </div>
       </div>
     </section>
   </div>

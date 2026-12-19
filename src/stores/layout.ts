@@ -41,11 +41,6 @@ export type ContentWidth = "fluid" | "boxed";
 export type HeaderHeight = "compact" | "standard";
 
 /**
- * 内容区内边距档位
- */
-export type ContentPadding = "none" | "normal" | "wide";
-
-/**
  * 顶栏材质
  */
 export type HeaderStyle = "glass" | "solid";
@@ -64,7 +59,7 @@ export interface LayoutConfig {
   readonly open: boolean;
   readonly contentWidth: ContentWidth;
   readonly headerHeight: HeaderHeight;
-  readonly contentPadding: ContentPadding;
+  readonly contentPadding: number;
   readonly headerStyle: HeaderStyle;
   readonly stickyHeader: boolean;
 }
@@ -93,7 +88,7 @@ export const DEFAULT_LAYOUT: LayoutConfig = {
   open: true,
   contentWidth: "fluid",
   headerHeight: "standard",
-  contentPadding: "normal",
+  contentPadding: 16,
   headerStyle: "glass",
   stickyHeader: true,
 };
@@ -108,6 +103,20 @@ export const DEFAULT_LAYOUT: LayoutConfig = {
  * @returns 限制后的值
  */
 const clamp = (value: number, min: number, max: number): number => Math.min(Math.max(value, min), max);
+
+/**
+ * 内边距使用像素值；同时兼容旧版的三档字符串
+ *
+ * @param value - 原始值
+ *
+ * @returns 8–32 的像素值
+ */
+const normalizeContentPadding = (value: unknown): number => {
+  if (typeof value === "number") return clamp(value, 8, 32);
+  if (value === "none") return 8;
+  if (value === "wide") return 24;
+  return DEFAULT_LAYOUT.contentPadding;
+};
 
 /**
  * 校验并补全任意来源的布局配置
@@ -130,10 +139,7 @@ export const normalizeLayout = (value: unknown): LayoutConfig => {
     open: typeof data.open === "boolean" ? data.open : DEFAULT_LAYOUT.open,
     contentWidth: data.contentWidth === "boxed" ? "boxed" : DEFAULT_LAYOUT.contentWidth,
     headerHeight: data.headerHeight === "compact" ? "compact" : DEFAULT_LAYOUT.headerHeight,
-    contentPadding:
-      data.contentPadding === "none" || data.contentPadding === "wide"
-        ? data.contentPadding
-        : DEFAULT_LAYOUT.contentPadding,
+    contentPadding: normalizeContentPadding(data.contentPadding),
     headerStyle: data.headerStyle === "solid" ? "solid" : DEFAULT_LAYOUT.headerStyle,
     stickyHeader: typeof data.stickyHeader === "boolean" ? data.stickyHeader : DEFAULT_LAYOUT.stickyHeader,
   };
@@ -178,7 +184,7 @@ export const useLayoutStore = defineStore(
     const open = ref<boolean>(stored.open);
     const contentWidth = ref<ContentWidth>(stored.contentWidth);
     const headerHeight = ref<HeaderHeight>(stored.headerHeight);
-    const contentPadding = ref<ContentPadding>(stored.contentPadding);
+    const contentPadding = ref<number>(stored.contentPadding);
     const headerStyle = ref<HeaderStyle>(stored.headerStyle);
     const stickyHeader = ref<boolean>(stored.stickyHeader);
 
@@ -292,8 +298,8 @@ export const useLayoutStore = defineStore(
       headerHeight.value = next;
     };
 
-    const setContentPadding = (next: ContentPadding): void => {
-      contentPadding.value = next;
+    const setContentPadding = (next: number): void => {
+      contentPadding.value = clamp(next, 8, 32);
     };
 
     const setHeaderStyle = (next: HeaderStyle): void => {

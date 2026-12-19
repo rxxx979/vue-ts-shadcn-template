@@ -13,7 +13,20 @@ export default defineConfig({
   },
   plugins: [
     vue(),
-    ui({ components: false, autoImport: false, icon: { clientBundle: { scan: true } } }),
+    ui({
+      components: false,
+      autoImport: false,
+      icon: { clientBundle: { scan: true } },
+      ui: {
+        pageHeader: {
+          slots: {
+            root: "relative border-0 py-0",
+            title: "text-2xl font-semibold text-highlighted sm:text-2xl",
+            description: "text-sm text-pretty text-muted",
+          },
+        },
+      },
+    }),
     appearanceBootstrapPlugin(),
   ],
   resolve: {

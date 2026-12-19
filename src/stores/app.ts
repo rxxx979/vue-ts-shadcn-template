@@ -21,6 +21,10 @@ export interface AppConfig {
    */
   readonly showBreadcrumb: boolean;
   /**
+   * 是否显示页面标题
+   */
+  readonly showPageHeader: boolean;
+  /**
    * 是否显示页面标签栏
    */
   readonly showTabs: boolean;
@@ -61,6 +65,7 @@ export const DEFAULT_APP: AppConfig = {
   appName: APP_NAME,
   appTagline: "管理后台",
   showBreadcrumb: true,
+  showPageHeader: true,
   showTabs: true,
   showFooter: true,
   showSidebarFooter: true,
@@ -83,6 +88,7 @@ export const normalizeApp = (value: unknown): AppConfig => {
     appTagline:
       typeof data.appTagline === "string" ? data.appTagline.slice(0, APP_TAGLINE_MAX_LENGTH) : DEFAULT_APP.appTagline,
     showBreadcrumb: typeof data.showBreadcrumb === "boolean" ? data.showBreadcrumb : DEFAULT_APP.showBreadcrumb,
+    showPageHeader: typeof data.showPageHeader === "boolean" ? data.showPageHeader : DEFAULT_APP.showPageHeader,
     showTabs: typeof data.showTabs === "boolean" ? data.showTabs : DEFAULT_APP.showTabs,
     showFooter: typeof data.showFooter === "boolean" ? data.showFooter : DEFAULT_APP.showFooter,
     showSidebarFooter:
@@ -94,7 +100,7 @@ const persisted = persistedStore<AppConfig>({
   key: STORAGE_KEY,
   version: STORAGE_VERSION,
   normalize: normalizeApp,
-  pick: ["appName", "appTagline", "showBreadcrumb", "showTabs", "showFooter", "showSidebarFooter"],
+  pick: ["appName", "appTagline", "showBreadcrumb", "showPageHeader", "showTabs", "showFooter", "showSidebarFooter"],
 });
 
 /**
@@ -108,6 +114,7 @@ export const useAppStore = defineStore(
     const appName = ref<string>(stored.appName);
     const appTagline = ref<string>(stored.appTagline);
     const showBreadcrumb = ref<boolean>(stored.showBreadcrumb);
+    const showPageHeader = ref<boolean>(stored.showPageHeader);
     const showTabs = ref<boolean>(stored.showTabs);
     const showFooter = ref<boolean>(stored.showFooter);
     const showSidebarFooter = ref<boolean>(stored.showSidebarFooter);
@@ -121,6 +128,7 @@ export const useAppStore = defineStore(
       appName: appName.value,
       appTagline: appTagline.value,
       showBreadcrumb: showBreadcrumb.value,
+      showPageHeader: showPageHeader.value,
       showTabs: showTabs.value,
       showFooter: showFooter.value,
       showSidebarFooter: showSidebarFooter.value,
@@ -135,6 +143,7 @@ export const useAppStore = defineStore(
       appName.value = config.appName;
       appTagline.value = config.appTagline;
       showBreadcrumb.value = config.showBreadcrumb;
+      showPageHeader.value = config.showPageHeader;
       showTabs.value = config.showTabs;
       showFooter.value = config.showFooter;
       showSidebarFooter.value = config.showSidebarFooter;
@@ -167,6 +176,15 @@ export const useAppStore = defineStore(
      */
     const setShowBreadcrumb = (next: boolean): void => {
       showBreadcrumb.value = next;
+    };
+
+    /**
+     * 设置是否显示页面标题
+     *
+     * @param next - 是否显示
+     */
+    const setShowPageHeader = (next: boolean): void => {
+      showPageHeader.value = next;
     };
 
     /**
@@ -216,6 +234,7 @@ export const useAppStore = defineStore(
       appName,
       appTagline,
       showBreadcrumb,
+      showPageHeader,
       showTabs,
       setShowTabs,
       showFooter,
@@ -224,6 +243,7 @@ export const useAppStore = defineStore(
       setAppName,
       setAppTagline,
       setShowBreadcrumb,
+      setShowPageHeader,
       setShowFooter,
       setShowSidebarFooter,
       importConfig,
