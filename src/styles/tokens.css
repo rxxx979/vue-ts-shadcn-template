@@ -20,6 +20,7 @@
   --app-surface-c: 0.0045;
   --app-accent-h: 250;
   --app-accent-c: 0.004;
+  --app-canvas: oklch(0.972 0 0);
   --border-strength: 0.4;
   --app-motion-duration: 200ms;
   --app-motion-ease: ease-out;
@@ -144,6 +145,7 @@ html {
 
 html.dark {
   color-scheme: dark;
+  --app-canvas: oklch(0.118 0 0);
   --ui-bg: oklch(0.145 calc(var(--app-surface-c) * 0.5) var(--app-surface-h));
   --ui-bg-muted: oklch(0.205 calc(var(--app-surface-c) * 0.5) var(--app-surface-h));
   --ui-bg-elevated: oklch(0.205 calc(var(--app-surface-c) * 0.5) var(--app-surface-h));

@@ -51,7 +51,7 @@ const toTreeItem = (value: unknown): GroupTreeItem | null => {
     icon: "icon" in value && typeof value.icon === "string" ? value.icon : undefined,
     to: "to" in value && typeof value.to === "string" ? value.to : undefined,
     ...(children.length > 0 ? { children, defaultExpanded: true } : {}),
-    ...(active ? { ui: { link: "before:bg-elevated text-highlighted" } } : {}),
+    ...(active ? { ui: { link: "before:bg-primary/10 font-medium text-primary" } } : {}),
   };
 };
 

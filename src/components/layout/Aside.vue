@@ -24,11 +24,11 @@ const effectiveVariant = computed(() => (layout.shellLayout === "floating" ? "fl
 const sidebarUi = computed<Record<string, string>>(() => {
   const ui: Record<string, string> = { footer: "p-0" };
   if (effectiveVariant.value === "inset") {
-    ui.container = "bg-elevated/40 py-0";
+    ui.container = "py-0";
     ui.rail = "inset-y-0";
   }
   if (effectiveVariant.value === "floating") {
-    ui.inner = layout.headerStyle === "glass" ? "bg-default/70 backdrop-blur-xl" : "bg-default";
+    ui.inner = layout.headerStyle === "glass" ? "bg-default/55 backdrop-blur-2xl" : "bg-default";
   }
   if (effectiveVariant.value === "sidebar" && layout.headerStyle === "glass") {
     ui.container = "bg-default/60";

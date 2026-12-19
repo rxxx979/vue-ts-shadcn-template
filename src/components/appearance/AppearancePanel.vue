@@ -32,7 +32,7 @@ const TABS: Array<{ label: string; value: string }> = [
 <template>
   <USlideover v-model:open="open" title="外观与布局" :ui="{ content: 'sm:max-w-md', body: 'flex-1 overflow-y-auto' }">
     <template #body>
-      <UTabs v-model="activeTab" :items="TABS" :content="false" color="neutral" class="mb-6 w-full" />
+      <UTabs v-model="activeTab" :items="TABS" :content="false" class="mb-6 w-full" />
       <AppearanceTab v-if="activeTab === 'appearance'" />
       <LayoutTab v-else />
     </template>

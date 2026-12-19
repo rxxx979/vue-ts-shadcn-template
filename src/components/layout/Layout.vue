@@ -72,7 +72,6 @@ useEventListener(globalThis, "keydown", (event: KeyboardEvent) => {
     class="flex h-svh min-h-0 overflow-hidden"
     :class="layout.side === 'right' ? 'flex-row-reverse' : ''"
     :style="shellStyle"
-    :data-glass="layout.headerStyle === 'glass' || layout.shellLayout === 'floating' ? 'true' : undefined"
     :data-shell="layout.shellLayout"
     :data-shell-footer="app.showFooter ? 'true' : undefined"
   >

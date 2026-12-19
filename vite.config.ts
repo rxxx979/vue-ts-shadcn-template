@@ -25,6 +25,16 @@ export default defineConfig({
             description: "text-sm text-pretty text-muted",
           },
         },
+        card: {
+          slots: {
+            root: "dark:bg-elevated",
+          },
+        },
+        pageCard: {
+          slots: {
+            root: "dark:bg-elevated",
+          },
+        },
       },
     }),
     appearanceBootstrapPlugin(),

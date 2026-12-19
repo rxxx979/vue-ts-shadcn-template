@@ -15,6 +15,7 @@ interface NavItem {
   readonly icon?: string;
   readonly to?: string;
   readonly active?: boolean;
+  readonly class?: string;
   readonly defaultOpen?: boolean;
   readonly children?: NavItem[];
   readonly "aria-label"?: string;
@@ -38,6 +39,7 @@ const toNavItem = (entry: NavigationEntry): NavItem => {
     ...(iconsVisible.value && entry.icon ? { icon: entry.icon } : {}),
     to: entry.path,
     active: route.path === entry.path,
+    ...(route.path === entry.path ? { class: "rounded-md bg-primary/10 text-primary" } : {}),
     "aria-label": entry.title,
     ...(children?.length ? { defaultOpen: true, children } : {}),
   };
@@ -82,7 +84,7 @@ const sections = computed<Array<{ readonly items: NavItem[] }>>(() =>
         tooltip
         popover
         highlight
-        :ui="{ link: 'p-1.5 overflow-hidden' }"
+        :ui="{ link: 'p-1.5 overflow-hidden after:hidden' }"
       >
         <template #item-content="slotProps">
           <NavGroupMenu :content="slotProps" @navigate="closeGroupMenu" />
