@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import UBreadcrumb from "@nuxt/ui/components/Breadcrumb.vue";
 import UButton from "@nuxt/ui/components/Button.vue";
+import UHeader from "@nuxt/ui/components/Header.vue";
 import { computed } from "vue";
 import { useRoute } from "vue-router";
 
@@ -41,18 +42,31 @@ const headerClass = computed<string>(() =>
 </script>
 
 <template>
-  <header :class="['flex h-(--ui-header-height) shrink-0 items-center gap-2 px-3', headerClass]">
-    <UButton
-      :icon="layout.side === 'right' ? 'i-lucide-panel-right' : 'i-lucide-panel-left'"
-      color="neutral"
-      variant="ghost"
-      square
-      aria-label="切换侧边栏"
-      :aria-expanded="layout.open"
-      @click="layout.setOpen(!layout.open)"
-    />
-    <UBreadcrumb v-if="app.showBreadcrumb && crumbs.length > 0" :items="crumbs" class="hidden sm:block" />
-    <div class="ms-auto flex items-center gap-1">
+  <UHeader
+    as="header"
+    :toggle="false"
+    :class="headerClass"
+    :ui="{
+      root: 'static top-auto z-auto flex h-(--ui-header-height) shrink-0 items-center border-0 bg-transparent backdrop-blur-none',
+      container: 'mx-0 flex w-full max-w-none items-center gap-2 px-3 sm:px-3 lg:px-3',
+      left: 'flex min-w-0 items-center gap-2',
+      center: 'flex min-w-0 flex-1 items-center gap-2',
+      right: 'ms-auto flex shrink-0 items-center gap-1',
+    }"
+  >
+    <template #left>
+      <UButton
+        :icon="layout.side === 'right' ? 'i-lucide-panel-right' : 'i-lucide-panel-left'"
+        color="neutral"
+        variant="ghost"
+        square
+        aria-label="切换侧边栏"
+        :aria-expanded="layout.open"
+        @click="layout.setOpen(!layout.open)"
+      />
+      <UBreadcrumb v-if="app.showBreadcrumb && crumbs.length > 0" :items="crumbs" class="hidden sm:block" />
+    </template>
+    <template #right>
       <UButton
         icon="i-lucide-search"
         color="neutral"
@@ -63,6 +77,6 @@ const headerClass = computed<string>(() =>
         @click="$emit('open-command')"
       />
       <NotificationMenu />
-    </div>
-  </header>
+    </template>
+  </UHeader>
 </template>

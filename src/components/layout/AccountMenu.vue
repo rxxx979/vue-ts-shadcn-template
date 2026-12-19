@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UAvatar from "@nuxt/ui/components/Avatar.vue";
 import UButton from "@nuxt/ui/components/Button.vue";
 import UDropdownMenu from "@nuxt/ui/components/DropdownMenu.vue";
 import UIcon from "@nuxt/ui/components/Icon.vue";
@@ -65,11 +66,7 @@ const items = computed(() => [
           aria-label="账户"
         >
           <template #leading>
-            <span
-              class="bg-elevated text-muted ring-default flex size-5 shrink-0 items-center justify-center rounded-full ring-1"
-            >
-              <UIcon name="i-lucide-user" class="size-3" />
-            </span>
+            <UAvatar icon="i-lucide-user" size="2xs" color="neutral" />
           </template>
           <span v-if="!collapsed">未登录</span>
           <template v-if="!collapsed" #trailing>
