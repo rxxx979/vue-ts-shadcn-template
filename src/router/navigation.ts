@@ -22,6 +22,10 @@ export interface NavigationEntry {
    * 菜单图标
    */
   readonly icon?: string;
+  /**
+   * 嵌套的菜单项
+   */
+  readonly children?: readonly NavigationEntry[];
 }
 
 /**
@@ -33,6 +37,10 @@ export interface NavigationSection {
    */
   readonly label?: string;
   /**
+   * 节图标（用于可展开的导航组）
+   */
+  readonly icon?: string;
+  /**
    * 节内导航项
    */
   readonly items: readonly NavigationEntry[];
@@ -43,6 +51,7 @@ export interface NavigationSection {
  */
 interface MutableSection {
   label?: string;
+  icon?: string;
   items: NavigationEntry[];
 }
 
@@ -106,7 +115,7 @@ export const toNavigation = (items: readonly RouteItem[]): NavigationEntry[] => 
       const handler = isHandler(route.meta) ? route.meta : undefined;
       const { title, breadcrumb, icon } = handler ?? {};
 
-      if (title !== undefined && breadcrumb !== undefined) {
+      if (handler?.navGroup !== true && title !== undefined && breadcrumb !== undefined) {
         entries.push({ path: fullPath, title, breadcrumb, icon });
       }
 
@@ -154,6 +163,44 @@ export const toNavigationSections = (items: readonly RouteItem[]): NavigationSec
   };
 
   /**
+   * 递归收集当前路由下的菜单项，并保留父子关系
+   *
+   * @param current - 当前层路由
+   * @param parentPath - 父级完整路径
+   *
+   * @returns 当前层的菜单项
+   */
+  const collectChildren = (current: readonly RouteItem[], parentPath: string): NavigationEntry[] => {
+    const entries: NavigationEntry[] = [];
+
+    for (const route of current) {
+      const fullPath = normalizePath(joinPath(parentPath, route.path));
+      const handler = isHandler(route.meta) ? route.meta : undefined;
+
+      if (handler?.navGroup === true) {
+        entries.push(...collectChildren(route.children ?? [], fullPath));
+        continue;
+      }
+
+      if (handler?.title !== undefined && handler.breadcrumb !== undefined) {
+        const entry: NavigationEntry = {
+          path: fullPath,
+          title: handler.title,
+          breadcrumb: handler.breadcrumb,
+          icon: handler.icon,
+        };
+        const children = collectChildren(route.children ?? [], fullPath);
+        entries.push(children.length > 0 ? { ...entry, children } : entry);
+        continue;
+      }
+
+      entries.push(...collectChildren(route.children ?? [], fullPath));
+    }
+
+    return entries;
+  };
+
+  /**
    * 递归遍历路由树
    *
    * @param current - 当前层路由
@@ -166,14 +213,22 @@ export const toNavigationSections = (items: readonly RouteItem[]): NavigationSec
       const handler = isHandler(route.meta) ? route.meta : undefined;
 
       if (handler?.navGroup === true && handler.title !== undefined) {
-        const nextSection: MutableSection = { label: handler.title, items: [] };
+        const nextSection: MutableSection = { label: handler.title, icon: handler.icon, items: [] };
         sections.push(nextSection);
         walk(route.children ?? [], fullPath, nextSection);
         continue;
       }
 
       if (handler?.title !== undefined && handler.breadcrumb !== undefined) {
-        addEntry({ path: fullPath, title: handler.title, breadcrumb: handler.breadcrumb, icon: handler.icon }, section);
+        const entry: NavigationEntry = {
+          path: fullPath,
+          title: handler.title,
+          breadcrumb: handler.breadcrumb,
+          icon: handler.icon,
+        };
+        const children = collectChildren(route.children ?? [], fullPath);
+        addEntry(children.length > 0 ? { ...entry, children } : entry, section);
+        continue;
       }
 
       if (route.children !== undefined && route.children.length > 0) {

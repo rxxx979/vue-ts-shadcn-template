@@ -53,6 +53,62 @@ export const routes: readonly RouteItem[] = [
         },
       },
       {
+        path: "components",
+        meta: {
+          title: "组件",
+          breadcrumb: "组件",
+          icon: "i-lucide-component",
+          navGroup: true,
+        },
+        children: [
+          {
+            path: "",
+            name: "ComponentsIndex",
+            component: () => import("@/pages/components/Index.vue"),
+            meta: {
+              title: "概览",
+              breadcrumb: "概览",
+              icon: "i-lucide-layout-grid",
+            },
+          },
+          {
+            path: "buttons",
+            meta: {
+              title: "按钮",
+              breadcrumb: "按钮",
+              icon: "i-lucide-mouse-pointer-click",
+            },
+            children: [
+              {
+                path: "",
+                name: "ComponentButtons",
+                component: () => import("@/pages/components/Buttons.vue"),
+              },
+              {
+                path: "icons",
+                name: "ComponentButtonIcons",
+                component: () => import("@/pages/components/ButtonIcons.vue"),
+                meta: {
+                  title: "图标按钮",
+                  breadcrumb: "图标按钮",
+                  icon: "i-lucide-shapes",
+                },
+              },
+            ],
+          },
+          {
+            path: "forms",
+            name: "ComponentForms",
+            component: () => import("@/pages/components/Forms.vue"),
+            meta: {
+              title: "表单",
+              breadcrumb: "表单",
+              icon: "i-lucide-form-input",
+            },
+          },
+        ],
+      },
+      {
         path: ":pathMatch(.*)*",
         name: "NotFound",
         component: () => import("@/pages/NotFound.vue"),
