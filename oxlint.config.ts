@@ -10,6 +10,7 @@ import { defineConfig } from "oxlint";
  * 未列出的规则沿用类别默认值：correctness 报错，suspicious 提示，其余类别关闭。
  */
 export default defineConfig({
+  ignorePatterns: [".agents/**", ".claude/**"],
   plugins: ["vue", "unicorn", "typescript", "promise", "oxc", "jsdoc", "import"],
   options: {
     typeAware: true,

@@ -4,6 +4,7 @@ import { defineConfig } from "oxfmt";
  * 与 react-ts-shadcn-template 对齐：双引号、120 列、import 分组排序、package.json 排序与 JSDoc 规整
  */
 export default defineConfig({
+  ignorePatterns: [".agents/**", ".claude/**"],
   printWidth: 120,
   sortImports: {
     // 单行数组表示「组内一起排序」，等价于 Prettier 的 import 分组习惯
