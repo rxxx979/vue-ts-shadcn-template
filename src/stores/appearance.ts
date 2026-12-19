@@ -1,7 +1,14 @@
 import { defineStore } from "pinia";
 import { ref } from "vue";
 
-import { DEFAULT_APPEARANCE, STYLE_PRESETS, normalizeAppearance, normalizeHexColor } from "@/lib/appearance";
+import {
+  DEFAULT_APPEARANCE,
+  PALETTE_HUES,
+  STYLE_PRESETS,
+  hueFromHex,
+  normalizeAppearance,
+  normalizeHexColor,
+} from "@/lib/appearance";
 import { persistedStore } from "@/lib/persist";
 
 import type {
@@ -115,6 +122,16 @@ export const useAppearanceStore = defineStore(
     persisted.sync(snapshot, applyConfig);
 
     /**
+     * 让中性表面跟随当前品牌色相
+     *
+     * @param hue - 品牌色色相
+     */
+    const syncTintHues = (hue: number): void => {
+      surface.value = { ...surface.value, hue };
+      accent.value = { ...accent.value, hue };
+    };
+
+    /**
      * 切换品牌色板，同时清除自定义品牌色
      *
      * @param next - 目标色板
@@ -122,6 +139,7 @@ export const useAppearanceStore = defineStore(
     const setPalette = (next: TokenPalette): void => {
       palette.value = next;
       primaryColor.value = null;
+      syncTintHues(PALETTE_HUES[next]);
     };
 
     /**
@@ -131,6 +149,8 @@ export const useAppearanceStore = defineStore(
      */
     const setPrimaryColor = (next: string | null): void => {
       primaryColor.value = normalizeHexColor(next);
+      const hue = primaryColor.value === null ? PALETTE_HUES[palette.value] : hueFromHex(primaryColor.value);
+      if (hue !== null) syncTintHues(hue);
     };
 
     const setSurface = (next: ThemeTint): void => {
@@ -185,8 +205,8 @@ export const useAppearanceStore = defineStore(
     const applyStyle = (style: AppearanceStyleId): void => {
       const target = STYLE_PRESETS.find((preset) => preset.id === style);
       if (target === undefined) return;
-      surface.value = { ...target.config.surface };
-      accent.value = { ...target.config.accent };
+      surface.value = { ...target.config.surface, hue: surface.value.hue };
+      accent.value = { ...target.config.accent, hue: accent.value.hue };
       radius.value = target.config.radius;
       border.value = target.config.border;
       font.value = target.config.font;

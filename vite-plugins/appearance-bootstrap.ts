@@ -109,10 +109,10 @@ function bootstrapAppearance(): void {
     let border = 0.4;
     let motionDuration = 200;
     let easing: string | null = null;
-    let surfaceHue = 250;
-    let surfaceStrength = 0.15;
-    let accentHue = 250;
-    let accentStrength = 0.05;
+    let surfaceHue = 260;
+    let surfaceStrength = 0.18;
+    let accentHue = 260;
+    let accentStrength = 0.1;
     let primaryColor: string | null = null;
 
     const raw = localStorage.getItem("appearance");

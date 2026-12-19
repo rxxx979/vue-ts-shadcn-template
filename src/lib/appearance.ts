@@ -12,6 +12,21 @@ import { ensureContrast } from "@/lib/color";
 export type TokenPalette = "neutral" | "blue" | "indigo" | "violet" | "emerald" | "cyan" | "amber" | "orange" | "rose";
 
 /**
+ * 各色板的色相：中性表面跟主色保持同一色系
+ */
+export const PALETTE_HUES: Record<TokenPalette, number> = {
+  neutral: 250,
+  blue: 260,
+  indigo: 275,
+  violet: 300,
+  emerald: 160,
+  cyan: 200,
+  amber: 65,
+  orange: 45,
+  rose: 15,
+};
+
+/**
  * 界面字体
  */
 export type TokenFont = "geist" | "sans" | "serif" | "mono";
@@ -126,20 +141,20 @@ export interface AppearanceStylePreset {
 }
 
 /**
- * 默认界面色调（冷灰）
+ * 默认界面色调（跟随默认蓝色主色）
  */
-export const DEFAULT_SURFACE: ThemeTint = { hue: 250, strength: 0.15 };
+export const DEFAULT_SURFACE: ThemeTint = { hue: PALETTE_HUES.blue, strength: 0.18 };
 
 /**
- * 默认强调色（冷灰）
+ * 默认强调色（跟随默认蓝色主色）
  */
-export const DEFAULT_ACCENT: ThemeTint = { hue: 250, strength: 0.05 };
+export const DEFAULT_ACCENT: ThemeTint = { hue: PALETTE_HUES.blue, strength: 0.1 };
 
 /**
  * 默认外观配置
  */
 export const DEFAULT_APPEARANCE: AppearanceConfig = {
-  palette: "neutral",
+  palette: "blue",
   primaryColor: null,
   surface: DEFAULT_SURFACE,
   accent: DEFAULT_ACCENT,
@@ -247,6 +262,30 @@ export const normalizeHexColor = (value: unknown): string | null =>
   typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value) ? value.toLowerCase() : null;
 
 /**
+ * 把 #rrggbb 颜色转换为色相
+ *
+ * @param value - 颜色值
+ *
+ * @returns 0–360 的色相；灰色返回 null
+ */
+export const hueFromHex = (value: string): number | null => {
+  const color = normalizeHexColor(value);
+  if (color === null) return null;
+  const r = Number.parseInt(color.slice(1, 3), 16) / 255;
+  const g = Number.parseInt(color.slice(3, 5), 16) / 255;
+  const b = Number.parseInt(color.slice(5, 7), 16) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const delta = max - min;
+  if (delta === 0) return null;
+  let hue: number;
+  if (max === r) hue = (g - b) / delta;
+  else if (max === g) hue = (b - r) / delta + 2;
+  else hue = (r - g) / delta + 4;
+  return Math.round((hue * 60 + 360) % 360);
+};
+
+/**
  * 校验色调配置
  *
  * @param value - 原始值
@@ -271,22 +310,33 @@ const normalizeTint = (value: unknown, fallback: ThemeTint): ThemeTint => {
  */
 export const normalizeAppearance = (value: unknown): AppearanceConfig => {
   const data = (typeof value === "object" && value !== null ? value : {}) as Partial<AppearanceConfig>;
+  const palette =
+    data.palette === "neutral"
+    || data.palette === "blue"
+    || data.palette === "indigo"
+    || data.palette === "violet"
+    || data.palette === "emerald"
+    || data.palette === "cyan"
+    || data.palette === "amber"
+    || data.palette === "orange"
+    || data.palette === "rose"
+      ? data.palette
+      : DEFAULT_APPEARANCE.palette;
+  let surface = normalizeTint(data.surface, DEFAULT_SURFACE);
+  let accent = normalizeTint(data.accent, DEFAULT_ACCENT);
+
+  // 旧版默认冷灰色相在切换品牌色板后自动接入新色系
+  if (palette !== "neutral") {
+    const hue = PALETTE_HUES[palette];
+    if (surface.hue === 240 || surface.hue === 250) surface = { ...surface, hue };
+    if (accent.hue === 225 || accent.hue === 250) accent = { ...accent, hue };
+  }
+
   return {
-    palette:
-      data.palette === "neutral"
-      || data.palette === "blue"
-      || data.palette === "indigo"
-      || data.palette === "violet"
-      || data.palette === "emerald"
-      || data.palette === "cyan"
-      || data.palette === "amber"
-      || data.palette === "orange"
-      || data.palette === "rose"
-        ? data.palette
-        : DEFAULT_APPEARANCE.palette,
+    palette,
     primaryColor: normalizeHexColor(data.primaryColor),
-    surface: normalizeTint(data.surface, DEFAULT_SURFACE),
-    accent: normalizeTint(data.accent, DEFAULT_ACCENT),
+    surface,
+    accent,
     radius:
       typeof data.radius === "number" && Number.isFinite(data.radius)
         ? clamp(data.radius, 0, 1.25)

@@ -41,9 +41,7 @@ const activeStyle = computed<string | null>(() => {
       && config.font === appearance.font
       && config.fontSize === appearance.fontSize
       && config.motion === appearance.motion
-      && config.surface.hue === appearance.surface.hue
       && config.surface.strength === appearance.surface.strength
-      && config.accent.hue === appearance.accent.hue
       && config.accent.strength === appearance.accent.strength,
   );
 
