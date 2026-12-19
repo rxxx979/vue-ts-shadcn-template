@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "@nuxt/ui";
 @import "@fontsource-variable/geist";
+@import "./tokens.css";
 
 @theme {
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
@@ -12,29 +13,118 @@
   }
 }
 
-/* 装饰性漂浮动画（首页装饰块用，配 motion-reduce:animate-none） */
-@keyframes float {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-14px);
-  }
+/* 浮动侧栏：上下左右间距统一由 layout.floatingGap 控制 */
+aside[data-variant="floating"] > [data-slot="container"] {
+  padding: var(--app-floating-gap, 1rem);
+}
+
+aside[data-variant="floating"] [data-slot="rail"] {
+  inset-block: var(--app-floating-gap, 1rem);
+}
+
+/* 浮动侧栏的折叠把手线对齐内部卡片边框，而不是容器外缘 */
+aside[data-variant="floating"][data-side="left"] [data-slot="rail"] {
+  inset-inline-end: var(--app-floating-gap, 1rem);
+}
+
+aside[data-variant="floating"][data-side="right"] [data-slot="rail"] {
+  inset-inline-start: var(--app-floating-gap, 1rem);
+}
+
+/* 折叠把手不使用额外的外侧竖线，改为高亮侧栏自身的可折叠边 */
+aside [data-slot="rail"]::after {
+  display: none;
+}
+
+aside:not([data-variant="floating"])[data-side="left"] [data-slot="container"]:has(> [data-slot="rail"]:hover),
+aside:not([data-variant="floating"])[data-side="left"] [data-slot="container"]:has(> [data-slot="rail"]:focus-visible) {
+  border-inline-end-color: var(--ui-primary);
+}
+
+aside:not([data-variant="floating"])[data-side="right"] [data-slot="container"]:has(> [data-slot="rail"]:hover),
+aside:not([data-variant="floating"])[data-side="right"]
+  [data-slot="container"]:has(> [data-slot="rail"]:focus-visible) {
+  border-inline-start-color: var(--ui-primary);
+}
+
+aside[data-variant="floating"][data-side="left"]
+  [data-slot="container"]:has(> [data-slot="rail"]:hover)
+  > [data-slot="inner"],
+aside[data-variant="floating"][data-side="left"]
+  [data-slot="container"]:has(> [data-slot="rail"]:focus-visible)
+  > [data-slot="inner"] {
+  --tw-inset-shadow: inset -1px 0 0 0 var(--ui-primary);
+}
+
+aside[data-variant="floating"][data-side="right"]
+  [data-slot="container"]:has(> [data-slot="rail"]:hover)
+  > [data-slot="inner"],
+aside[data-variant="floating"][data-side="right"]
+  [data-slot="container"]:has(> [data-slot="rail"]:focus-visible)
+  > [data-slot="inner"] {
+  --tw-inset-shadow: inset 1px 0 0 0 var(--ui-primary);
+}
+
+/* 浮动折叠时让卡片内部仍保持 4rem：总宽 = 4rem + 两侧间距 */
+aside[data-variant="floating"] [data-slot="gap"][data-state="collapsed"],
+aside[data-variant="floating"] [data-slot="container"][data-state="collapsed"] {
+  width: calc(4rem + var(--app-floating-gap, 1rem) * 2);
 }
 
 /* 页面入场 */
 .page-fade-enter-active,
-.page-fade-leave-active {
+.page-fade-leave-active,
+.page-slide-enter-active,
+.page-slide-leave-active,
+.page-scale-enter-active,
+.page-scale-leave-active {
   transition:
-    opacity 180ms ease,
-    transform 180ms ease;
+    opacity var(--app-motion-duration, 200ms) var(--app-motion-ease, ease-out),
+    transform var(--app-motion-duration, 200ms) var(--app-motion-ease, ease-out);
 }
 
 .page-fade-enter-from,
 .page-fade-leave-to {
   opacity: 0;
   transform: translateY(6px);
+}
+
+.page-slide-enter-from,
+.page-slide-leave-to {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.page-scale-enter-from,
+.page-scale-leave-to {
+  opacity: 0;
+  transform: scale(0.96);
+}
+
+.page-none-enter-active,
+.page-none-leave-active {
+  transition: none;
+}
+
+/* 内容区背景纹理：只影响滚动容器背景，卡片仍保持不透明 */
+[data-pattern="dots"] {
+  background-image: radial-gradient(color-mix(in oklab, var(--ui-border) 55%, transparent) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+[data-pattern="grid"] {
+  background-image:
+    linear-gradient(to right, color-mix(in oklab, var(--ui-border) 45%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in oklab, var(--ui-border) 45%, transparent) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+/* 顶栏磨砂玻璃 */
+.glass-header {
+  background-color: color-mix(in oklab, color-mix(in oklab, var(--ui-bg) 97%, var(--ui-text) 3%) 55%, transparent);
+  background-image: linear-gradient(to bottom, color-mix(in oklab, var(--ui-text) 3%, transparent), transparent 65%);
+  backdrop-filter: blur(20px) saturate(150%);
+  box-shadow: inset 0 1px 0 color-mix(in oklab, var(--ui-text) 5%, transparent);
 }
 
 /* 标签拖拽重排：顺序变化时做位置与缩放过渡 */

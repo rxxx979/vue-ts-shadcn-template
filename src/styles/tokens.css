@@ -1,0 +1,203 @@
+/*
+ * 通用 Design Token
+ *
+ * 这些规则位于未分层样式中，用于覆盖 Nuxt UI 生成在 @layer theme 中的默认 token。
+ * 运行时轴通过 <html> 上的 data-* 属性切换，数值类 token 由 JS 写入内联变量。
+ */
+
+:root {
+  --app-swatch-neutral: oklch(0.205 0 0);
+  --app-swatch-blue: oklch(0.55 0.2 260);
+  --app-swatch-indigo: oklch(0.55 0.21 275);
+  --app-swatch-violet: oklch(0.55 0.22 300);
+  --app-swatch-emerald: oklch(0.52 0.15 160);
+  --app-swatch-cyan: oklch(0.5 0.14 200);
+  --app-swatch-amber: oklch(0.55 0.14 65);
+  --app-swatch-orange: oklch(0.55 0.17 45);
+  --app-swatch-rose: oklch(0.55 0.18 15);
+
+  --app-surface-h: 250;
+  --app-surface-c: 0.0045;
+  --app-accent-h: 250;
+  --app-accent-c: 0.004;
+  --border-strength: 0.4;
+  --app-motion-duration: 200ms;
+  --app-motion-ease: ease-out;
+}
+
+html[data-palette="neutral"] {
+  --ui-primary: var(--app-swatch-neutral);
+}
+
+html.dark[data-palette="neutral"] {
+  --ui-primary: oklch(0.922 0 0);
+}
+
+html[data-palette="blue"] {
+  --ui-primary: var(--app-swatch-blue);
+}
+
+html.dark[data-palette="blue"] {
+  --ui-primary: oklch(0.7 0.16 260);
+}
+
+html[data-palette="indigo"] {
+  --ui-primary: var(--app-swatch-indigo);
+}
+
+html.dark[data-palette="indigo"] {
+  --ui-primary: oklch(0.7 0.17 275);
+}
+
+html[data-palette="violet"] {
+  --ui-primary: var(--app-swatch-violet);
+}
+
+html.dark[data-palette="violet"] {
+  --ui-primary: oklch(0.7 0.17 300);
+}
+
+html[data-palette="emerald"] {
+  --ui-primary: var(--app-swatch-emerald);
+}
+
+html.dark[data-palette="emerald"] {
+  --ui-primary: oklch(0.7 0.13 160);
+}
+
+html[data-palette="cyan"] {
+  --ui-primary: var(--app-swatch-cyan);
+}
+
+html.dark[data-palette="cyan"] {
+  --ui-primary: oklch(0.72 0.13 200);
+}
+
+html[data-palette="amber"] {
+  --ui-primary: var(--app-swatch-amber);
+}
+
+html.dark[data-palette="amber"] {
+  --ui-primary: oklch(0.79 0.15 75);
+}
+
+html[data-palette="orange"] {
+  --ui-primary: var(--app-swatch-orange);
+}
+
+html.dark[data-palette="orange"] {
+  --ui-primary: oklch(0.72 0.17 45);
+}
+
+html[data-palette="rose"] {
+  --ui-primary: var(--app-swatch-rose);
+}
+
+html.dark[data-palette="rose"] {
+  --ui-primary: oklch(0.7 0.17 15);
+}
+
+html[data-custom-primary="true"] {
+  --ui-primary: var(--app-primary-light);
+}
+
+html.dark[data-custom-primary="true"] {
+  --ui-primary: var(--app-primary-dark);
+}
+
+html[data-font="geist"] {
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+}
+
+html[data-font="sans"] {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+html[data-font="serif"] {
+  --font-sans: ui-serif, Georgia, "Times New Roman", serif;
+}
+
+html[data-font="mono"] {
+  --font-sans: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+html {
+  color-scheme: light;
+  font-family: var(--font-sans);
+  --ui-bg: oklch(0.999 calc(var(--app-surface-c) * 0.25) var(--app-surface-h));
+  --ui-bg-muted: oklch(0.97 calc(var(--app-surface-c) * 0.6) var(--app-surface-h));
+  --ui-bg-elevated: oklch(0.97 calc(var(--app-surface-c) * 0.6) var(--app-surface-h));
+  --ui-bg-accented: oklch(0.93 calc(var(--app-accent-c) * 0.65) var(--app-accent-h));
+  --ui-text-dimmed: oklch(0.65 calc(var(--app-surface-c) * 0.55) var(--app-surface-h));
+  --ui-text-muted: oklch(0.54 calc(var(--app-surface-c) * 0.75) var(--app-surface-h));
+  --ui-text-toned: oklch(0.45 calc(var(--app-surface-c) * 0.85) var(--app-surface-h));
+  --ui-text: oklch(0.38 calc(var(--app-surface-c) * 0.9) var(--app-surface-h));
+  --ui-text-highlighted: oklch(0.205 calc(var(--app-surface-c) * 0.9) var(--app-surface-h));
+  --ui-border: oklch(calc(0.96 - var(--border-strength) * 0.12) calc(var(--app-surface-c) * 0.9) var(--app-surface-h));
+  --ui-border-muted: oklch(
+    calc(0.98 - var(--border-strength) * 0.1) calc(var(--app-surface-c) * 0.75) var(--app-surface-h)
+  );
+  --ui-border-accented: oklch(
+    calc(0.9 - var(--border-strength) * 0.13) calc(var(--app-surface-c) * 1.1) var(--app-surface-h)
+  );
+}
+
+html.dark {
+  color-scheme: dark;
+  --ui-bg: oklch(0.145 calc(var(--app-surface-c) * 0.5) var(--app-surface-h));
+  --ui-bg-muted: oklch(0.205 calc(var(--app-surface-c) * 0.5) var(--app-surface-h));
+  --ui-bg-elevated: oklch(0.205 calc(var(--app-surface-c) * 0.5) var(--app-surface-h));
+  --ui-bg-accented: oklch(0.3 calc(var(--app-accent-c) * 0.65) var(--app-accent-h));
+  --ui-text-dimmed: oklch(0.5 calc(var(--app-surface-c) * 0.4) var(--app-surface-h));
+  --ui-text-muted: oklch(0.64 calc(var(--app-surface-c) * 0.6) var(--app-surface-h));
+  --ui-text-toned: oklch(0.74 calc(var(--app-surface-c) * 0.7) var(--app-surface-h));
+  --ui-text: oklch(0.84 calc(var(--app-surface-c) * 0.75) var(--app-surface-h));
+  --ui-text-highlighted: oklch(0.985 calc(var(--app-surface-c) * 0.4) var(--app-surface-h));
+  --ui-border: oklch(calc(0.23 + var(--border-strength) * 0.16) calc(var(--app-surface-c) * 0.9) var(--app-surface-h));
+  --ui-border-muted: oklch(
+    calc(0.21 + var(--border-strength) * 0.15) calc(var(--app-surface-c) * 0.75) var(--app-surface-h)
+  );
+  --ui-border-accented: oklch(
+    calc(0.28 + var(--border-strength) * 0.17) calc(var(--app-surface-c) * 1.1) var(--app-surface-h)
+  );
+}
+
+html[data-easing="ease-out"] {
+  --app-motion-ease: ease-out;
+}
+
+html[data-easing="ease-in-out"] {
+  --app-motion-ease: ease-in-out;
+}
+
+html[data-easing="linear"] {
+  --app-motion-ease: linear;
+}
+
+html[data-easing="spring"] {
+  --app-motion-ease: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+html[data-density="compact"] {
+  --spacing: 0.2rem;
+}
+
+html[data-motion="reduced"] *,
+html[data-motion="reduced"] *::before,
+html[data-motion="reduced"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-motion="auto"] *,
+  html[data-motion="auto"] *::before,
+  html[data-motion="auto"] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -3,13 +3,19 @@ import vue from "@vitejs/plugin-vue";
 import { resolve } from "node:path";
 import { defineConfig } from "vite";
 
+import { appearanceBootstrapPlugin } from "./vite-plugins/appearance-bootstrap.ts";
+
 // https://vite.dev/config/
 export default defineConfig({
   devtools: {
     // Remove this `apply` property to enable devtools for build as well
     apply: "serve",
   },
-  plugins: [vue(), ui({ components: false, autoImport: false, icon: { clientBundle: { scan: true } } })],
+  plugins: [
+    vue(),
+    ui({ components: false, autoImport: false, icon: { clientBundle: { scan: true } } }),
+    appearanceBootstrapPlugin(),
+  ],
   resolve: {
     alias: {
       "@": resolve(import.meta.dirname, "src"),
