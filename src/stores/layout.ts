@@ -10,6 +10,8 @@ export type SidebarSide = "left" | "right";
 
 /**
  * 侧边栏视觉变体
+ *
+ * Floating 仅由整体浮动外壳强制使用，不是贴边布局里的可选变体。
  */
 export type SidebarVariant = "inset" | "floating" | "sidebar";
 
@@ -22,6 +24,11 @@ export type SidebarCollapsible = "icon" | "offcanvas";
  * 侧栏菜单项的显示方式
  */
 export type MenuDisplay = "text" | "icon-text";
+
+/**
+ * 外壳布局
+ */
+export type ShellLayout = "docked" | "floating";
 
 /**
  * 内容区宽度
@@ -44,11 +51,6 @@ export type ContentPadding = "none" | "normal" | "wide";
 export type HeaderStyle = "glass" | "solid";
 
 /**
- * 内容区背景纹理
- */
-export type BackgroundPattern = "none" | "dots" | "grid";
-
-/**
  * 布局配置
  */
 export interface LayoutConfig {
@@ -56,6 +58,7 @@ export interface LayoutConfig {
   readonly variant: SidebarVariant;
   readonly collapsible: SidebarCollapsible;
   readonly menuDisplay: MenuDisplay;
+  readonly shellLayout: ShellLayout;
   readonly width: number;
   readonly floatingGap: number;
   readonly open: boolean;
@@ -63,7 +66,7 @@ export interface LayoutConfig {
   readonly headerHeight: HeaderHeight;
   readonly contentPadding: ContentPadding;
   readonly headerStyle: HeaderStyle;
-  readonly pattern: BackgroundPattern;
+  readonly stickyHeader: boolean;
 }
 
 /**
@@ -74,7 +77,7 @@ const STORAGE_KEY = "layout";
 /**
  * 持久化结构版本
  */
-const STORAGE_VERSION = 11;
+const STORAGE_VERSION = 12;
 
 /**
  * 默认布局
@@ -84,6 +87,7 @@ export const DEFAULT_LAYOUT: LayoutConfig = {
   variant: "inset",
   collapsible: "icon",
   menuDisplay: "icon-text",
+  shellLayout: "docked",
   width: 16,
   floatingGap: 1,
   open: true,
@@ -91,7 +95,7 @@ export const DEFAULT_LAYOUT: LayoutConfig = {
   headerHeight: "standard",
   contentPadding: "normal",
   headerStyle: "glass",
-  pattern: "none",
+  stickyHeader: true,
 };
 
 /**
@@ -117,9 +121,10 @@ export const normalizeLayout = (value: unknown): LayoutConfig => {
 
   return {
     side: data.side === "right" ? "right" : DEFAULT_LAYOUT.side,
-    variant: data.variant === "floating" || data.variant === "sidebar" ? data.variant : DEFAULT_LAYOUT.variant,
+    variant: data.variant === "sidebar" ? "sidebar" : DEFAULT_LAYOUT.variant,
     collapsible: data.collapsible === "offcanvas" ? "offcanvas" : DEFAULT_LAYOUT.collapsible,
     menuDisplay: data.menuDisplay === "text" ? data.menuDisplay : DEFAULT_LAYOUT.menuDisplay,
+    shellLayout: data.shellLayout === "floating" ? "floating" : DEFAULT_LAYOUT.shellLayout,
     width: typeof data.width === "number" ? clamp(data.width, 14, 22) : DEFAULT_LAYOUT.width,
     floatingGap: typeof data.floatingGap === "number" ? clamp(data.floatingGap, 0.5, 2) : DEFAULT_LAYOUT.floatingGap,
     open: typeof data.open === "boolean" ? data.open : DEFAULT_LAYOUT.open,
@@ -130,7 +135,7 @@ export const normalizeLayout = (value: unknown): LayoutConfig => {
         ? data.contentPadding
         : DEFAULT_LAYOUT.contentPadding,
     headerStyle: data.headerStyle === "solid" ? "solid" : DEFAULT_LAYOUT.headerStyle,
-    pattern: data.pattern === "dots" || data.pattern === "grid" ? data.pattern : DEFAULT_LAYOUT.pattern,
+    stickyHeader: typeof data.stickyHeader === "boolean" ? data.stickyHeader : DEFAULT_LAYOUT.stickyHeader,
   };
 };
 
@@ -143,6 +148,7 @@ const persisted = persistedStore<LayoutConfig>({
     "variant",
     "collapsible",
     "menuDisplay",
+    "shellLayout",
     "width",
     "floatingGap",
     "open",
@@ -150,7 +156,7 @@ const persisted = persistedStore<LayoutConfig>({
     "headerHeight",
     "contentPadding",
     "headerStyle",
-    "pattern",
+    "stickyHeader",
   ],
 });
 
@@ -166,6 +172,7 @@ export const useLayoutStore = defineStore(
     const variant = ref<SidebarVariant>(stored.variant);
     const collapsible = ref<SidebarCollapsible>(stored.collapsible);
     const menuDisplay = ref<MenuDisplay>(stored.menuDisplay);
+    const shellLayout = ref<ShellLayout>(stored.shellLayout);
     const width = ref<number>(stored.width);
     const floatingGap = ref<number>(stored.floatingGap);
     const open = ref<boolean>(stored.open);
@@ -173,7 +180,7 @@ export const useLayoutStore = defineStore(
     const headerHeight = ref<HeaderHeight>(stored.headerHeight);
     const contentPadding = ref<ContentPadding>(stored.contentPadding);
     const headerStyle = ref<HeaderStyle>(stored.headerStyle);
-    const pattern = ref<BackgroundPattern>(stored.pattern);
+    const stickyHeader = ref<boolean>(stored.stickyHeader);
 
     /**
      * 汇总当前配置
@@ -185,6 +192,7 @@ export const useLayoutStore = defineStore(
       variant: variant.value,
       collapsible: collapsible.value,
       menuDisplay: menuDisplay.value,
+      shellLayout: shellLayout.value,
       width: width.value,
       floatingGap: floatingGap.value,
       open: open.value,
@@ -192,7 +200,7 @@ export const useLayoutStore = defineStore(
       headerHeight: headerHeight.value,
       contentPadding: contentPadding.value,
       headerStyle: headerStyle.value,
-      pattern: pattern.value,
+      stickyHeader: stickyHeader.value,
     });
 
     /**
@@ -205,6 +213,7 @@ export const useLayoutStore = defineStore(
       variant.value = config.variant;
       collapsible.value = config.collapsible;
       menuDisplay.value = config.menuDisplay;
+      shellLayout.value = config.shellLayout;
       width.value = config.width;
       floatingGap.value = config.floatingGap;
       open.value = config.open;
@@ -212,7 +221,7 @@ export const useLayoutStore = defineStore(
       headerHeight.value = config.headerHeight;
       contentPadding.value = config.contentPadding;
       headerStyle.value = config.headerStyle;
-      pattern.value = config.pattern;
+      stickyHeader.value = config.stickyHeader;
     };
 
     persisted.sync(snapshot, applyConfig);
@@ -222,7 +231,7 @@ export const useLayoutStore = defineStore(
     };
 
     const setVariant = (next: SidebarVariant): void => {
-      variant.value = next;
+      if (next !== "floating") variant.value = next;
     };
 
     const setCollapsible = (next: SidebarCollapsible): void => {
@@ -239,6 +248,16 @@ export const useLayoutStore = defineStore(
     };
 
     /**
+     * 设置外壳布局
+     *
+     * @param next - 贴边或整体浮动
+     */
+    const setShellLayout = (next: ShellLayout): void => {
+      shellLayout.value = next;
+      if (next !== "floating" && variant.value === "floating") variant.value = DEFAULT_LAYOUT.variant;
+    };
+
+    /**
      * 设置展开宽度
      *
      * @param next - 宽度（rem，14–22）
@@ -248,7 +267,7 @@ export const useLayoutStore = defineStore(
     };
 
     /**
-     * 设置浮动侧栏的四边间距
+     * 设置 Float 布局的间隙
      *
      * @param next - 间距（rem，0.5–2）
      */
@@ -281,8 +300,8 @@ export const useLayoutStore = defineStore(
       headerStyle.value = next;
     };
 
-    const setPattern = (next: BackgroundPattern): void => {
-      pattern.value = next;
+    const setStickyHeader = (next: boolean): void => {
+      stickyHeader.value = next;
     };
 
     /**
@@ -306,6 +325,7 @@ export const useLayoutStore = defineStore(
       variant,
       collapsible,
       menuDisplay,
+      shellLayout,
       width,
       floatingGap,
       open,
@@ -313,12 +333,13 @@ export const useLayoutStore = defineStore(
       headerHeight,
       contentPadding,
       headerStyle,
-      pattern,
+      stickyHeader,
       snapshot,
       setSide,
       setVariant,
       setCollapsible,
       setMenuDisplay,
+      setShellLayout,
       setWidth,
       setFloatingGap,
       setOpen,
@@ -326,7 +347,7 @@ export const useLayoutStore = defineStore(
       setHeaderHeight,
       setContentPadding,
       setHeaderStyle,
-      setPattern,
+      setStickyHeader,
       importConfig,
       resetLayout,
     };

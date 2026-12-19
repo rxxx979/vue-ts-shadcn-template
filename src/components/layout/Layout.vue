@@ -28,6 +28,20 @@ const shellStyle = computed<Record<string, string>>(() => ({
   "--app-floating-gap": `${layout.floatingGap}rem`,
 }));
 
+/**
+ * 顶栏与标签栏组成的玻璃栈
+ */
+const chromeClass = computed<string>(() => {
+  if (layout.shellLayout === "floating") {
+    return layout.headerStyle === "glass"
+      ? "glass-header glass-chrome chrome-floating z-20 flex shrink-0 flex-col overflow-hidden"
+      : "chrome-floating chrome-solid-card z-20 flex shrink-0 flex-col overflow-hidden";
+  }
+  return layout.headerStyle === "glass"
+    ? "glass-header glass-chrome z-20 flex shrink-0 flex-col overflow-hidden"
+    : "z-20 flex shrink-0 flex-col";
+});
+
 useEventListener(globalThis, "keydown", (event: KeyboardEvent) => {
   if (!(event.metaKey || event.ctrlKey)) return;
   const key = event.key.toLowerCase();
@@ -58,17 +72,33 @@ useEventListener(globalThis, "keydown", (event: KeyboardEvent) => {
     class="flex h-svh min-h-0 overflow-hidden"
     :class="layout.side === 'right' ? 'flex-row-reverse' : ''"
     :style="shellStyle"
-    :data-pattern="layout.variant === 'floating' ? layout.pattern : 'none'"
+    :data-glass="layout.headerStyle === 'glass' || layout.shellLayout === 'floating' ? 'true' : undefined"
+    :data-shell="layout.shellLayout"
+    :data-shell-footer="app.showFooter ? 'true' : undefined"
   >
     <Aside @open-command="openCommand" />
     <div
       class="flex min-w-0 flex-1 flex-col overflow-hidden"
-      :class="layout.variant === 'floating' ? '' : 'bg-default'"
+      :class="[
+        layout.headerStyle === 'glass' || layout.shellLayout === 'floating' ? '' : 'bg-default',
+        layout.shellLayout === 'floating'
+          ? layout.side === 'right'
+            ? 'shell-frame shell-frame-right'
+            : 'shell-frame shell-frame-left'
+          : '',
+      ]"
     >
-      <Header @open-command="openCommand" />
-      <TabsBar v-if="app.showTabs" />
-      <Main />
-      <Footer v-if="app.showFooter" />
+      <Main>
+        <template #header>
+          <div :class="[chromeClass, layout.stickyHeader ? 'sticky top-0' : '']">
+            <Header @open-command="openCommand" />
+            <TabsBar v-if="app.showTabs" />
+          </div>
+        </template>
+      </Main>
+      <div v-if="app.showFooter" class="shell-footer shrink-0">
+        <Footer />
+      </div>
     </div>
   </div>
   <CommandPalette v-model:open="commandOpen" />

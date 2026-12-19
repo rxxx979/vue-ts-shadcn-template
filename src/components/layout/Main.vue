@@ -32,11 +32,6 @@ const transitionName = computed<string>(() => `page-${appearance.pageTransition}
 const widthClass = computed<string>(() => (layout.contentWidth === "boxed" ? "mx-auto w-full max-w-6xl" : ""));
 
 /**
- * 背景纹理
- */
-const pattern = computed<string>(() => (layout.variant === "floating" ? "none" : layout.pattern));
-
-/**
  * 内容区内边距档位
  */
 const paddingClass = computed<string>(() => {
@@ -98,26 +93,28 @@ watch(
       ref="scrollRef"
       id="main-content"
       tabindex="-1"
-      :data-pattern="pattern"
       class="no-scrollbar relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain"
     >
-      <div :class="['flex min-h-0 flex-1 flex-col gap-6', paddingClass]">
-        <div :class="['flex min-h-0 flex-1 flex-col gap-6', widthClass]">
-          <ErrorBoundary :reset-key="route.path">
-            <RouterView v-slot="{ Component }">
-              <Transition :name="transitionName" mode="out-in">
-                <KeepAlive :include="includeNames" :max="12">
-                  <component
-                    :is="getTabView(route.path, () => (Component === undefined ? h('div') : h(Component)))"
-                    :key="viewKey"
-                  />
-                </KeepAlive>
-              </Transition>
-            </RouterView>
-            <template #fallback>
-              <PageError />
-            </template>
-          </ErrorBoundary>
+      <slot name="header" />
+      <div class="content-frame flex flex-1 flex-col p-2 sm:p-3">
+        <div class="content-plane bg-default flex flex-1 flex-col gap-6" :class="paddingClass">
+          <div :class="['flex flex-1 flex-col gap-6', widthClass]">
+            <ErrorBoundary :reset-key="route.path">
+              <RouterView v-slot="{ Component }">
+                <Transition :name="transitionName" mode="out-in">
+                  <KeepAlive :include="includeNames" :max="12">
+                    <component
+                      :is="getTabView(route.path, () => (Component === undefined ? h('div') : h(Component)))"
+                      :key="viewKey"
+                    />
+                  </KeepAlive>
+                </Transition>
+              </RouterView>
+              <template #fallback>
+                <PageError />
+              </template>
+            </ErrorBoundary>
+          </div>
         </div>
       </div>
     </main>

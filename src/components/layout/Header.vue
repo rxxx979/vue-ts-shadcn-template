@@ -5,8 +5,9 @@ import { computed } from "vue";
 import { useRoute } from "vue-router";
 
 import { useAppStore } from "@/stores/app";
-import { useAppearanceStore } from "@/stores/appearance";
 import { useLayoutStore } from "@/stores/layout";
+
+import NotificationMenu from "./NotificationMenu.vue";
 
 defineEmits<{
   "open-command": [];
@@ -14,7 +15,6 @@ defineEmits<{
 
 const route = useRoute();
 const app = useAppStore();
-const appearance = useAppearanceStore();
 const layout = useLayoutStore();
 
 /**
@@ -35,16 +35,13 @@ const crumbs = computed(() => {
 /**
  * 顶栏材质
  */
-const headerClass = computed<string>(() => (layout.headerStyle === "glass" ? "glass-header" : "bg-default"));
+const headerClass = computed<string>(() =>
+  layout.headerStyle === "glass" ? "" : "bg-default border-b border-default",
+);
 </script>
 
 <template>
-  <header
-    :class="[
-      'sticky top-0 z-10 flex h-(--ui-header-height) shrink-0 items-center gap-2 border-b border-default px-3',
-      headerClass,
-    ]"
-  >
+  <header :class="['flex h-(--ui-header-height) shrink-0 items-center gap-2 px-3', headerClass]">
     <UButton
       :icon="layout.side === 'right' ? 'i-lucide-panel-right' : 'i-lucide-panel-left'"
       color="neutral"
@@ -65,15 +62,7 @@ const headerClass = computed<string>(() => (layout.headerStyle === "glass" ? "gl
         aria-label="打开命令面板"
         @click="$emit('open-command')"
       />
-      <UButton
-        icon="i-lucide-sliders-horizontal"
-        color="neutral"
-        variant="ghost"
-        square
-        aria-label="外观与布局"
-        title="外观与布局"
-        @click="appearance.setPanelOpen(true)"
-      />
+      <NotificationMenu />
     </div>
   </header>
 </template>

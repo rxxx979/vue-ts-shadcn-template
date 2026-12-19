@@ -19,15 +19,19 @@ const emit = defineEmits<{
 const route = useRoute();
 const app = useAppStore();
 const layout = useLayoutStore();
+const effectiveVariant = computed(() => (layout.shellLayout === "floating" ? "floating" : layout.variant));
 
 const sidebarUi = computed<Record<string, string>>(() => {
   const ui: Record<string, string> = { footer: "p-0" };
-  if (layout.variant === "inset") {
+  if (effectiveVariant.value === "inset") {
     ui.container = "bg-elevated/40 py-0";
     ui.rail = "inset-y-0";
   }
-  if (layout.variant === "floating") {
-    ui.inner = "bg-default";
+  if (effectiveVariant.value === "floating") {
+    ui.inner = layout.headerStyle === "glass" ? "bg-default/70 backdrop-blur-xl" : "bg-default";
+  }
+  if (effectiveVariant.value === "sidebar" && layout.headerStyle === "glass") {
+    ui.container = "bg-default/60";
   }
   return ui;
 });
@@ -152,11 +156,11 @@ onBeforeUnmount(() => {
   <USidebar
     v-model:open="sidebarOpen"
     :side="layout.side"
-    :variant="layout.variant"
+    :variant="effectiveVariant"
     :collapsible="layout.collapsible"
     :style="sidebarStyle"
     :ui="sidebarUi"
-    :menu="{ inset: layout.variant === 'floating' }"
+    :menu="{ inset: effectiveVariant === 'floating' }"
     rail
   >
     <template #rail="{ state, ui }">

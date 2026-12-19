@@ -13,7 +13,7 @@
   }
 }
 
-/* 浮动侧栏：上下左右间距统一由 layout.floatingGap 控制 */
+/* Float 布局的侧栏：上下左右间距统一由 layout.floatingGap 控制 */
 aside[data-variant="floating"] > [data-slot="container"] {
   padding: var(--app-floating-gap, 1rem);
 }
@@ -106,25 +106,110 @@ aside[data-variant="floating"] [data-slot="container"][data-state="collapsed"] {
   transition: none;
 }
 
-/* 内容区背景纹理：只影响滚动容器背景，卡片仍保持不透明 */
-[data-pattern="dots"] {
-  background-image: radial-gradient(color-mix(in oklab, var(--ui-border) 55%, transparent) 1px, transparent 1px);
-  background-size: 18px 18px;
-}
-
-[data-pattern="grid"] {
-  background-image:
-    linear-gradient(to right, color-mix(in oklab, var(--ui-border) 45%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in oklab, var(--ui-border) 45%, transparent) 1px, transparent 1px);
-  background-size: 32px 32px;
+/* 玻璃顶栏背后：柔和品牌渐变铺满外壳，主要留在顶部，底部保留淡色以免白卡片边界消失 */
+[data-glass] {
+  --app-glass-shell-image:
+    radial-gradient(80% 70% at 6% 0%, color-mix(in oklab, var(--ui-primary) 18%, transparent), transparent 65%),
+    radial-gradient(55% 55% at 100% 0%, color-mix(in oklab, var(--ui-primary) 10%, transparent), transparent 70%),
+    linear-gradient(
+      to bottom,
+      color-mix(in oklab, var(--ui-primary) 6%, transparent) 0%,
+      color-mix(in oklab, var(--ui-primary) 5%, transparent) 100%
+    );
+  background-image: var(--app-glass-shell-image);
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
 }
 
 /* 顶栏磨砂玻璃 */
 .glass-header {
-  background-color: color-mix(in oklab, color-mix(in oklab, var(--ui-bg) 97%, var(--ui-text) 3%) 55%, transparent);
-  background-image: linear-gradient(to bottom, color-mix(in oklab, var(--ui-text) 3%, transparent), transparent 65%);
-  backdrop-filter: blur(20px) saturate(150%);
-  box-shadow: inset 0 1px 0 color-mix(in oklab, var(--ui-text) 5%, transparent);
+  border: 1px solid color-mix(in oklab, var(--ui-bg) 55%, transparent);
+  border-radius: calc(var(--ui-radius) + 0.375rem);
+  background-color: color-mix(in oklab, var(--ui-bg) 46%, transparent);
+  background-image: linear-gradient(to bottom, color-mix(in oklab, white 16%, transparent), transparent 68%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, white 45%, transparent),
+    0 10px 28px -18px color-mix(in oklab, var(--ui-text) 35%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+}
+
+/* 标签栏并入玻璃栈，避免单独一条白带把玻璃截断 */
+.glass-chrome [data-tabs-bar] {
+  background-color: color-mix(in oklab, var(--ui-bg-elevated) 35%, transparent);
+  border-bottom-width: 0;
+}
+
+.glass-chrome {
+  border-radius: 0;
+}
+
+/* Stick 下 Header 贴住外壳三边，不再保留卡片式描边，避免露出细白线 */
+[data-shell="docked"] .glass-chrome {
+  border-top-width: 0;
+  border-right-width: 0;
+  border-left-width: 0;
+}
+
+/* 整体浮动：外壳、顶栏、内容共享同一间距，三块都是卡片 */
+.shell-frame {
+  padding: var(--app-floating-gap, 1rem);
+}
+
+.shell-frame-left {
+  padding-left: 0;
+}
+
+.shell-frame-right {
+  padding-right: 0;
+}
+
+[data-shell="floating"] .content-frame {
+  padding: var(--app-floating-gap, 1rem) 0 0;
+}
+
+[data-shell="docked"] .content-frame {
+  padding: 0;
+}
+
+[data-shell="floating"][data-shell-footer="true"] .content-frame {
+  padding-bottom: var(--app-floating-gap, 1rem);
+}
+
+.shell-footer {
+  overflow: hidden;
+}
+
+[data-shell="docked"] .shell-footer {
+  background-color: var(--ui-bg);
+}
+
+[data-shell="floating"] .shell-footer {
+  border: 1px solid var(--ui-border);
+  border-radius: calc(var(--ui-radius) + 0.375rem);
+  background-color: var(--ui-bg);
+  box-shadow: 0 10px 28px -18px color-mix(in oklab, var(--ui-text) 35%, transparent);
+}
+
+[data-shell="floating"] .shell-footer > footer {
+  border-top-width: 0;
+}
+
+.chrome-floating {
+  border-radius: calc(var(--ui-radius) + 0.375rem);
+}
+
+.chrome-solid-card {
+  border: 1px solid var(--ui-border);
+  background-color: var(--ui-bg);
+  box-shadow: 0 10px 28px -18px color-mix(in oklab, var(--ui-text) 35%, transparent);
+}
+
+/* 整体浮动时内容平面才是一张圆角卡片；贴边时铺满主区域 */
+[data-shell="floating"] .content-plane {
+  border: 1px solid var(--ui-border-accented);
+  border-radius: calc(var(--ui-radius) + 0.375rem);
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
 }
 
 /* 标签拖拽重排：顺序变化时做位置与缩放过渡 */
