@@ -8,14 +8,42 @@ import PageFallback from "@/components/layout/PageFallback.vue";
 import { useRouteLoading } from "@/composables/use-route-loading";
 import { useScrollRestoration } from "@/composables/use-scroll-restoration";
 import { getTabView, tabCacheName } from "@/lib/tab-cache";
+import { useAppearanceStore } from "@/stores/appearance";
+import { useLayoutStore } from "@/stores/layout";
 import { useTabsStore } from "@/stores/tabs";
 
 const route = useRoute();
 const tabs = useTabsStore();
+const layout = useLayoutStore();
+const appearance = useAppearanceStore();
 const scrollRef = ref<HTMLElement | null>(null);
 const routeLoading = useRouteLoading();
 
 useScrollRestoration(scrollRef);
+
+/**
+ * 页面入场动画名，由外观配置决定
+ */
+const transitionName = computed<string>(() => `page-${appearance.pageTransition}`);
+
+/**
+ * 内容区宽度限制
+ */
+const widthClass = computed<string>(() => (layout.contentWidth === "boxed" ? "mx-auto w-full max-w-6xl" : ""));
+
+/**
+ * 背景纹理
+ */
+const pattern = computed<string>(() => (layout.variant === "floating" ? "none" : layout.pattern));
+
+/**
+ * 内容区内边距档位
+ */
+const paddingClass = computed<string>(() => {
+  if (layout.contentPadding === "none") return "p-0";
+  if (layout.contentPadding === "wide") return "p-6 sm:p-8";
+  return "p-4 sm:p-6";
+});
 
 /**
  * 当前打开标签对应的缓存组件名
@@ -66,27 +94,32 @@ watch(
     >
       <PageFallback />
     </div>
-    <div
+    <main
       ref="scrollRef"
+      id="main-content"
+      tabindex="-1"
+      :data-pattern="pattern"
       class="no-scrollbar relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain"
     >
-      <div class="flex min-h-0 flex-1 flex-col gap-6 px-4 pt-3 sm:px-5 xl:px-6">
-        <ErrorBoundary :reset-key="route.path">
-          <RouterView v-slot="{ Component }">
-            <Transition name="page-fade" mode="out-in">
-              <KeepAlive :include="includeNames" :max="12">
-                <component
-                  :is="getTabView(route.path, () => (Component === undefined ? h('div') : h(Component)))"
-                  :key="viewKey"
-                />
-              </KeepAlive>
-            </Transition>
-          </RouterView>
-          <template #fallback>
-            <PageError />
-          </template>
-        </ErrorBoundary>
+      <div :class="['flex min-h-0 flex-1 flex-col gap-6', paddingClass]">
+        <div :class="['flex min-h-0 flex-1 flex-col gap-6', widthClass]">
+          <ErrorBoundary :reset-key="route.path">
+            <RouterView v-slot="{ Component }">
+              <Transition :name="transitionName" mode="out-in">
+                <KeepAlive :include="includeNames" :max="12">
+                  <component
+                    :is="getTabView(route.path, () => (Component === undefined ? h('div') : h(Component)))"
+                    :key="viewKey"
+                  />
+                </KeepAlive>
+              </Transition>
+            </RouterView>
+            <template #fallback>
+              <PageError />
+            </template>
+          </ErrorBoundary>
+        </div>
       </div>
-    </div>
+    </main>
   </div>
 </template>

@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { useEventListener } from "@vueuse/core";
-import { computed, ref } from "vue";
+import { computed } from "vue";
 
+import AppearancePanel from "@/components/appearance/AppearancePanel.vue";
+import { useShellCommand } from "@/composables/use-shell-command";
 import { useAppStore } from "@/stores/app";
+import { useAppearanceStore } from "@/stores/appearance";
 import { useLayoutStore } from "@/stores/layout";
 
 import Aside from "./Aside.vue";
@@ -13,37 +16,29 @@ import Main from "./Main.vue";
 import TabsBar from "./TabsBar.vue";
 
 const layout = useLayoutStore();
+const appearance = useAppearanceStore();
 const app = useAppStore();
-const commandOpen = ref<boolean>(false);
+const { commandOpen, openCommand, toggleCommand } = useShellCommand();
 
 /**
- * 打开命令面板
+ * 壳层尺寸变量
  */
-const openCommand = (): void => {
-  commandOpen.value = true;
-};
-
-/**
- * 内容区：内嵌变体时由 USidebar 的 peer 状态驱动圆角与边距
- */
-const contentClass = computed<string[]>(() => {
-  const classes: string[] = ["bg-default flex min-w-0 flex-1 flex-col overflow-hidden"];
-  if (layout.variant !== "inset") return classes;
-  classes.push(
-    "peer-data-[variant=inset]:m-4 peer-data-[variant=inset]:rounded-xl peer-data-[variant=inset]:shadow-sm peer-data-[variant=inset]:ring peer-data-[variant=inset]:ring-default",
-    layout.side === "left"
-      ? "lg:peer-data-[variant=inset]:not-peer-data-[collapsible=offcanvas]:ms-0"
-      : "lg:peer-data-[variant=inset]:not-peer-data-[collapsible=offcanvas]:me-0",
-  );
-  return classes;
-});
+const shellStyle = computed<Record<string, string>>(() => ({
+  "--ui-header-height": layout.headerHeight === "compact" ? "3.5rem" : "4rem",
+  "--app-floating-gap": `${layout.floatingGap}rem`,
+}));
 
 useEventListener(globalThis, "keydown", (event: KeyboardEvent) => {
   if (!(event.metaKey || event.ctrlKey)) return;
   const key = event.key.toLowerCase();
+  if (event.altKey && key === "t") {
+    event.preventDefault();
+    appearance.setPanelOpen(true);
+    return;
+  }
   if (key === "k") {
     event.preventDefault();
-    commandOpen.value = !commandOpen.value;
+    toggleCommand();
   }
   if (key === "b") {
     event.preventDefault();
@@ -53,9 +48,23 @@ useEventListener(globalThis, "keydown", (event: KeyboardEvent) => {
 </script>
 
 <template>
-  <div class="flex h-svh min-h-0 overflow-hidden" :class="layout.side === 'right' ? 'flex-row-reverse' : ''">
+  <a
+    href="#main-content"
+    class="sr-only focus:not-sr-only focus:bg-default focus:text-highlighted focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:px-3 focus:py-2 focus:text-sm focus:shadow-md"
+  >
+    跳到主要内容
+  </a>
+  <div
+    class="flex h-svh min-h-0 overflow-hidden"
+    :class="layout.side === 'right' ? 'flex-row-reverse' : ''"
+    :style="shellStyle"
+    :data-pattern="layout.variant === 'floating' ? layout.pattern : 'none'"
+  >
     <Aside @open-command="openCommand" />
-    <div :class="contentClass">
+    <div
+      class="flex min-w-0 flex-1 flex-col overflow-hidden"
+      :class="layout.variant === 'floating' ? '' : 'bg-default'"
+    >
       <Header @open-command="openCommand" />
       <TabsBar v-if="app.showTabs" />
       <Main />
@@ -63,4 +72,5 @@ useEventListener(globalThis, "keydown", (event: KeyboardEvent) => {
     </div>
   </div>
   <CommandPalette v-model:open="commandOpen" />
+  <AppearancePanel />
 </template>

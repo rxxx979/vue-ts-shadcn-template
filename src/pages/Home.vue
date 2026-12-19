@@ -1,65 +1,68 @@
 <script setup lang="ts">
 import UKbd from "@nuxt/ui/components/Kbd.vue";
-import { useMouse } from "@vueuse/core";
 import { computed } from "vue";
 
+import { useShellCommand } from "@/composables/use-shell-command";
 import { useAppStore } from "@/stores/app";
+import { useAppearanceStore } from "@/stores/appearance";
+import { useLayoutStore } from "@/stores/layout";
+
+interface Shortcut {
+  readonly label: string;
+  readonly keys: readonly string[];
+  readonly run: () => void;
+}
 
 const app = useAppStore();
-const { x, y } = useMouse();
+const appearance = useAppearanceStore();
+const layout = useLayoutStore();
+const { openCommand } = useShellCommand();
 
-/**
- * 漂浮装饰块的动画延迟，用负值错开节奏
- */
-const floatDelays = [-2, -4.5, -1] as const;
+const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
+const metaKey = isMac ? "⌘" : "Ctrl";
+const altKey = isMac ? "⌥" : "Alt";
 
-/**
- * 光标柔光位置，跟随鼠标在内容区内的坐标
- */
-const glowStyle = computed(() => ({
-  left: `${x.value - 210}px`,
-  top: `${y.value - 210}px`,
-}));
+const shortcuts = computed<Shortcut[]>(() => [
+  {
+    label: "外观与布局",
+    keys: [altKey, metaKey, "T"],
+    run: (): void => {
+      appearance.setPanelOpen(true);
+    },
+  },
+  {
+    label: "命令面板",
+    keys: [metaKey, "K"],
+    run: openCommand,
+  },
+  {
+    label: "切换侧边栏",
+    keys: [metaKey, "B"],
+    run: (): void => {
+      layout.setOpen(!layout.open);
+    },
+  },
+]);
 </script>
 
 <template>
-  <section class="relative flex flex-1 items-center justify-center overflow-hidden">
-    <div
-      v-for="(delay, index) in floatDelays"
-      :key="index"
-      aria-hidden="true"
-      class="border-default absolute animate-[float_7s_ease-in-out_infinite] rounded-2xl border motion-reduce:animate-none"
-      :class="[
-        index === 0 ? 'top-[20%] left-[14%] size-14' : '',
-        index === 1 ? 'top-[26%] right-[18%] size-10 rounded-xl' : '',
-        index === 2 ? 'bottom-[22%] left-[24%] size-8 rounded-lg' : '',
-      ]"
-      :style="{ animationDelay: `${delay}s` }"
-    />
-
-    <div
-      v-if="x > 0 || y > 0"
-      aria-hidden="true"
-      class="bg-primary/10 pointer-events-none absolute size-105 rounded-full opacity-60 blur-3xl"
-      :style="glowStyle"
-    />
-
-    <div class="relative flex flex-col items-center gap-5 text-center">
-      <h1 class="text-highlighted text-6xl font-semibold tracking-tight md:text-7xl">
-        {{ app.appName }}
-      </h1>
-      <div class="text-muted flex items-center gap-3 text-xs tracking-[0.5em]">
-        <span class="bg-accented h-px w-10" />
-        优雅 · 简洁 · 安静
-        <span class="bg-accented h-px w-10" />
+  <div class="flex min-h-0 flex-1 items-center py-8">
+    <div class="mx-auto w-full max-w-md">
+      <h1 class="text-highlighted text-2xl font-semibold">{{ app.appName }}</h1>
+      <div class="divide-default border-default mt-8 divide-y border-y">
+        <button
+          v-for="shortcut in shortcuts"
+          :key="shortcut.label"
+          type="button"
+          class="group text-default hover:text-highlighted flex w-full cursor-pointer items-center justify-between gap-4 py-3 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          @click="shortcut.run()"
+        >
+          <span>{{ shortcut.label }}</span>
+          <span class="flex shrink-0 items-center gap-1">
+            <UKbd v-for="key in shortcut.keys" :key="key" variant="subtle">{{ key }}</UKbd>
+          </span>
+        </button>
       </div>
     </div>
-
-    <p class="text-muted absolute bottom-3 flex items-center gap-1.5 text-xs">
-      试试
-      <UKbd>⌘</UKbd>
-      <UKbd>B</UKbd>
-      折叠侧边栏
-    </p>
-  </section>
+  </div>
 </template>

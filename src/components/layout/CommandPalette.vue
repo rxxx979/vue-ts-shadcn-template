@@ -6,6 +6,7 @@ import { useRouter } from "vue-router";
 
 import { useColorMode } from "@/composables/use-color-mode";
 import { navigation } from "@/router/navigation";
+import { useAppearanceStore } from "@/stores/appearance";
 import { useLayoutStore } from "@/stores/layout";
 
 const { open = false } = defineProps<{
@@ -21,6 +22,7 @@ const emit = defineEmits<{
 
 const router = useRouter();
 const layout = useLayoutStore();
+const appearance = useAppearanceStore();
 const colorMode = useColorMode();
 
 /**
@@ -37,7 +39,7 @@ const groups = computed(() => [
     items: navigation.map((entry) => ({
       label: entry.title,
       icon: entry.icon,
-      description: entry.path,
+      description: entry.path === "/" ? undefined : entry.path,
       onSelect: (): void => {
         close();
         void router.push(entry.path);
@@ -72,6 +74,14 @@ const groups = computed(() => [
           close();
         },
       },
+      {
+        label: "外观与布局…",
+        icon: "i-lucide-sliders-horizontal",
+        onSelect: (): void => {
+          close();
+          appearance.setPanelOpen(true);
+        },
+      },
     ],
   },
   {
@@ -101,7 +111,7 @@ const groups = computed(() => [
     @update:open="emit('update:open', $event)"
   >
     <template #content>
-      <UCommandPalette :groups="groups" placeholder="搜索页面、主题或操作…" :close="false" class="h-96" />
+      <UCommandPalette :groups="groups" placeholder="搜索页面、主题或操作…" :close="false" class="max-h-96" />
     </template>
   </UModal>
 </template>

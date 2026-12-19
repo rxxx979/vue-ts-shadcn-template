@@ -102,42 +102,40 @@ watch(
 
 <template>
   <div
-    class="bg-default/80 flex shrink-0 items-center gap-1 border-b border-default px-2 py-1.5"
+    class="bg-default flex shrink-0 items-center gap-1 border-b border-default pe-1"
     data-tabs-bar
     @dragover.prevent
     @drop.prevent="onBarDrop"
   >
-    <div ref="scroller" class="no-scrollbar flex flex-1 items-center gap-1 overflow-x-auto">
-      <TransitionGroup name="tab-move" tag="div" class="flex flex-1 items-center gap-1">
+    <div ref="scroller" class="no-scrollbar flex min-w-0 flex-1 items-center overflow-x-auto">
+      <TransitionGroup name="tab-move" tag="div" role="tablist" class="flex items-center">
         <div
           v-for="tab in tabs"
           :key="tab.path"
           data-tab
           :data-active="tab.path === route.path"
+          role="tab"
+          :aria-selected="tab.path === route.path"
+          tabindex="0"
           :draggable="true"
           :class="[
-            'group text-muted hover:bg-elevated hover:text-default data-[active=true]:bg-primary data-[active=true]:text-inverted data-[active=true]:border-primary relative flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-md border border-default px-3.5 text-xs font-medium transition-colors select-none',
-            dragging === tab.path ? 'scale-95 cursor-grabbing opacity-40' : '',
+            'group text-muted hover:text-highlighted data-[active=true]:text-highlighted data-[active=true]:border-primary relative flex h-10 shrink-0 cursor-pointer items-center gap-1.5 border-b-2 border-transparent px-3 text-xs font-medium transition-colors select-none',
+            dragging === tab.path ? 'opacity-40' : '',
           ]"
           @click="activate(tab.path)"
+          @keydown.enter.prevent="activate(tab.path)"
+          @keydown.space.prevent="activate(tab.path)"
           @dragstart="dragging = tab.path"
           @dragenter.prevent="onDragEnter($event, tab.path)"
           @dragover.prevent
           @drop.prevent.stop="dragging = null"
           @dragend="dragging = null"
         >
-          <span
-            :class="[
-              'max-w-44 truncate transition-transform duration-150',
-              tab.affix ? '' : 'group-hover:-translate-x-2',
-            ]"
-          >
-            {{ tab.title }}
-          </span>
+          <span class="max-w-44 truncate">{{ tab.title }}</span>
           <button
             v-if="!tab.affix"
             type="button"
-            class="hover:bg-inverted/20 absolute top-1/2 right-1.5 flex size-4 -translate-y-1/2 translate-x-1 items-center justify-center rounded-sm opacity-0 transition-[opacity,transform] group-hover:translate-x-0 group-hover:opacity-100"
+            class="text-muted hover:bg-elevated hover:text-highlighted flex size-4 items-center justify-center rounded-sm opacity-60 transition-opacity group-hover:opacity-100"
             :aria-label="`关闭 ${tab.title}`"
             @click.stop="close(tab.path)"
           >
@@ -148,12 +146,11 @@ watch(
     </div>
 
     <div class="flex shrink-0 items-center gap-0.5">
-      <span class="text-muted mr-1 hidden font-mono text-[10px] sm:inline">{{ tabs.length }} 个标签</span>
       <UButton
         icon="i-lucide-refresh-cw"
         color="neutral"
         variant="ghost"
-        size="sm"
+        size="xs"
         square
         aria-label="刷新当前标签"
         title="刷新当前"
@@ -163,7 +160,7 @@ watch(
         icon="i-lucide-x"
         color="neutral"
         variant="ghost"
-        size="sm"
+        size="xs"
         square
         aria-label="关闭其他标签"
         title="关闭其他"

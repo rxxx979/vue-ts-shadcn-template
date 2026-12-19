@@ -10,7 +10,7 @@ const year = new Date().getFullYear();
 </script>
 
 <template>
-  <footer class="text-muted flex h-10 shrink-0 items-center justify-center border-t border-default px-6 text-xs">
-    © {{ year }} {{ app.appName }}
+  <footer class="text-muted flex h-12 shrink-0 items-center border-t border-default px-4 text-[11px]">
+    <span>© {{ year }} {{ app.appName }}</span>
   </footer>
 </template>
